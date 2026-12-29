@@ -128,8 +128,14 @@ const OperationsBuilder = ( { api = defaultApi } ) => {
 		if ( urlTarget && urlOperation ) {
 			dispatch( { type: 'SET_TARGET', target: urlTarget } );
 			dispatch( { type: 'SET_OPERATION', operation: urlOperation } );
+			// wp-admin rewrites filters[ids][] to filters[ids][0] in the address bar.
 			const urlIds = toIds(
-				query.getAll( 'filters[ids][]' ).join( ',' )
+				[ ...query ]
+					.filter( ( [ name ] ) =>
+						/^filters\[ids\]\[\d*\]$/.test( name )
+					)
+					.map( ( [ , value ] ) => value )
+					.join( ',' )
 			);
 			if ( urlIds.length > 0 ) {
 				dispatch( {
