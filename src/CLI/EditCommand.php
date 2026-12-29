@@ -116,6 +116,15 @@ final class EditCommand {
 			];
 		}
 
+		// An empty token means the preview refused to make this run executable.
+		if ( '' === $preview->preview_token() ) {
+			$error = new \BatchPilot\Errors\BatchPilotError( 'bp.params.no_change', implode( ' ', $preview->warnings() ) );
+			return [
+				'exit_code' => 2,
+				'output'    => (string) wp_json_encode( $error->to_array() ),
+			];
+		}
+
 		$op_id = $this->execution->record( $post_type, 'edit', (int) get_current_user_id(), $filters, $params );
 		$batch = $this->execution->run_sync( $op_id );
 		if ( ! $batch->is_ok() ) {

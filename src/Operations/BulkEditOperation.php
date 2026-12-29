@@ -178,6 +178,11 @@ final class BulkEditOperation implements OperationInterface {
 		$count      = $target->count( $args );
 		$sample_ids = $target->query( $args, self::SAMPLE_SIZE, 0 );
 
+		// No token means nothing to execute, while the match stays visible.
+		if ( ! $this->has_change( $params ) ) {
+			return PreviewResult::of( $count, $sample_ids, '', [ $this->no_change_message() ] );
+		}
+
 		$payload = [
 			'target'     => $target->slug(),
 			'operation'  => $this->slug(),
@@ -208,6 +213,10 @@ final class BulkEditOperation implements OperationInterface {
 		$failed       = 0;
 		$item_errors  = [];
 		$snapshots    = [];
+
+		if ( ! $this->has_change( $params ) ) {
+			return BatchResult::of( count( $ids ), 0, count( $ids ), array_fill_keys( array_map( 'intval', $ids ), $this->no_change_message() ) );
+		}
 
 		foreach ( $ids as $id ) {
 			$id   = (int) $id;
@@ -265,7 +274,7 @@ final class BulkEditOperation implements OperationInterface {
 				$snapshots[]           = new \BatchPilot\History\Snapshot( $operation_id, 'post', $id, 'post_author', (string) $post->post_author );
 				$update['post_author'] = (int) $params['reassign_author'];
 			}
-			if ( isset( $params['shift_dates_days'] ) ) {
+			if ( ! empty( $params['shift_dates_days'] ) ) {
 				$snapshots[]             = new \BatchPilot\History\Snapshot( $operation_id, 'post', $id, 'post_date', (string) $post->post_date );
 				$snapshots[]             = new \BatchPilot\History\Snapshot( $operation_id, 'post', $id, 'post_date_gmt', (string) $post->post_date_gmt );
 				$shifted                 = gmdate( 'Y-m-d H:i:s', strtotime( $post->post_date ) + ( (int) $params['shift_dates_days'] * DAY_IN_SECONDS ) );
@@ -285,7 +294,7 @@ final class BulkEditOperation implements OperationInterface {
 				$update['menu_order'] = (int) $params['menu_order'];
 			}
 
-			$result = wp_update_post( wp_slash( $update ), true );
+			$result = wp_update_post( wp_slash( $this->keep_undated_date( $update, $post ) ), true );
 			if ( is_wp_error( $result ) || 0 === (int) $result ) {
 				++$failed;
 				$item_errors[ $id ] = is_wp_error( $result ) ? $result->get_error_message() : 'wp_update_post failed.';
@@ -331,6 +340,45 @@ final class BulkEditOperation implements OperationInterface {
 		return BatchResult::of( count( $ids ), $succeeded, $failed, $item_errors );
 	}
 
+	/**
+	 * @param array<string, mixed> $params
+	 */
+	private function has_change( array $params ): bool {
+		foreach ( [ 'set_status', 'reassign_author', 'password', 'comment_status', 'menu_order' ] as $key ) {
+			if ( isset( $params[ $key ] ) ) {
+				return true;
+			}
+		}
+
+		return ! empty( $params['shift_dates_days'] )
+			|| ! empty( $params['taxonomy_add']['term_ids'] )
+			|| ! empty( $params['taxonomy_remove']['term_ids'] );
+	}
+
+	private function no_change_message(): string {
+		return __( 'Choose at least one change. Bulk edit will not run without one.', 'batchpilot' );
+	}
+
+	/**
+	 * wp_update_post() moves an undated draft or pending post to "now" on any write
+	 * unless edit_date is set. Publishing is left to core, which dates the post then.
+	 *
+	 * @param array<string, mixed> $update
+	 * @param \WP_Post             $post
+	 * @return array<string, mixed>
+	 */
+	private function keep_undated_date( array $update, object $post ): array {
+		$status = $update['post_status'] ?? $post->post_status;
+		if ( '0000-00-00 00:00:00' !== $post->post_date_gmt
+			|| ( ! isset( $update['post_date'] ) && in_array( $status, [ 'publish', 'future', 'private' ], true ) ) ) {
+			return $update;
+		}
+
+		$update['post_date'] = $update['post_date'] ?? $post->post_date;
+		$update['edit_date'] = true;
+		return $update;
+	}
+
 	public function supports_undo(): bool {
 		return true;
 	}
@@ -368,6 +416,10 @@ final class BulkEditOperation implements OperationInterface {
 				}
 			}
 			if ( count( $update ) > 1 ) {
+				$current = get_post( $post_id );
+				if ( null !== $current ) {
+					$update = $this->keep_undated_date( $update, $current );
+				}
 				$result = wp_update_post( wp_slash( $update ), true );
 				if ( ! is_wp_error( $result ) && 0 !== (int) $result ) {
 					++$restored;
