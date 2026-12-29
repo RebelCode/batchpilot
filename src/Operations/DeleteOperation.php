@@ -171,14 +171,21 @@ final class DeleteOperation implements OperationInterface {
 		}
 
 		$restored = 0;
-		foreach ( $op->affected_ids() as $id ) {
-			$id = (int) $id;
-			if ( get_current_user_id() > 0 && ! current_user_can( 'delete_post', $id ) ) {
-				continue;
+
+		// Core untrashes to draft unless told otherwise, which would take published posts offline.
+		add_filter( 'wp_untrash_post_status', 'wp_untrash_post_set_previous_status', 10, 3 );
+		try {
+			foreach ( $op->affected_ids() as $id ) {
+				$id = (int) $id;
+				if ( get_current_user_id() > 0 && ! current_user_can( 'delete_post', $id ) ) {
+					continue;
+				}
+				if ( false !== wp_untrash_post( $id ) ) {
+					++$restored;
+				}
 			}
-			if ( false !== wp_untrash_post( $id ) ) {
-				++$restored;
-			}
+		} finally {
+			remove_filter( 'wp_untrash_post_status', 'wp_untrash_post_set_previous_status', 10 );
 		}
 
 		return UndoResult::of( $restored );
