@@ -11,6 +11,7 @@ use BatchPilot\Async\ActionSchedulerBridge;
 use BatchPilot\Contracts\QueryArgs;
 use BatchPilot\Contracts\UndoResult;
 use BatchPilot\Contracts\TracksAffectedIds;
+use BatchPilot\Contracts\ValidatesFilters;
 use BatchPilot\Errors\BatchPilotError;
 use BatchPilot\History\Operation;
 use BatchPilot\History\OperationRepository;
@@ -72,6 +73,13 @@ final class ExecutionService {
 					'operation' => $operation_slug,
 				]
 			);
+		}
+
+		if ( $target instanceof ValidatesFilters ) {
+			$error = $target->validate_filters( QueryArgs::from_array( $filters ) );
+			if ( null !== $error ) {
+				return $error;
+			}
 		}
 
 		$validation = $op->validate( QueryArgs::from_array( $filters ), $params );

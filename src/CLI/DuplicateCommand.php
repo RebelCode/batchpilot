@@ -80,7 +80,7 @@ final class DuplicateCommand {
 		}
 
 		if ( isset( $assoc_args['ids'] ) ) {
-			$filters['ids'] = array_values( array_filter( array_map( 'intval', explode( ',', (string) $assoc_args['ids'] ) ) ) );
+			$filters['ids'] = array_values( array_filter( array_map( 'trim', explode( ',', (string) $assoc_args['ids'] ) ), static fn ( string $id ): bool => '' !== $id ) );
 		}
 
 		$params = [];

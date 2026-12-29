@@ -41,7 +41,7 @@ abstract class IdsOperationCommand {
 	public function run( array $assoc_args ): array {
 		$post_type = (string) ( $assoc_args['post-type'] ?? 'post' );
 		$dry_run   = ! empty( $assoc_args['dry-run'] );
-		$ids       = array_values( array_filter( array_map( 'intval', explode( ',', (string) ( $assoc_args['ids'] ?? '' ) ) ) ) );
+		$ids       = array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $assoc_args['ids'] ?? '' ) ) ), static fn ( string $id ): bool => '' !== $id ) );
 
 		if ( empty( $ids ) ) {
 			return $this->failure( 'bp.params.missing_ids', 'Pass one or more post IDs.' );

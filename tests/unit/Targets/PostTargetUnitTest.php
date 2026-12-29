@@ -153,7 +153,8 @@ final class PostTargetUnitTest extends TestCase {
 			],
 			[]
 		);
-		$this->assertSame( '=', $query['meta_query'][0]['compare'] );
+		$this->assertSame( [ 0 ], $query['post__in'] );
+		$this->assertArrayNotHasKey( 'meta_query', $query );
 	}
 
 	public function test_search_filter_matches_title_and_content(): void {

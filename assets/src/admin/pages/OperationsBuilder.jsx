@@ -5,6 +5,7 @@ import { defaultApi, normalizeError } from '../api';
 import { useCatalog } from '../hooks/useCatalog';
 import { useDebouncedPreview } from '../hooks/useDebouncedPreview';
 import { getBootstrap } from '../bootstrap';
+import { toIds } from '../toIds';
 import { BuilderContext } from '../state/builderContext';
 import { reducer, initialState } from '../state/builderReducer';
 import TargetPicker from '../components/TargetPicker';
@@ -127,10 +128,9 @@ const OperationsBuilder = ( { api = defaultApi } ) => {
 		if ( urlTarget && urlOperation ) {
 			dispatch( { type: 'SET_TARGET', target: urlTarget } );
 			dispatch( { type: 'SET_OPERATION', operation: urlOperation } );
-			const urlIds = query
-				.getAll( 'filters[ids][]' )
-				.map( ( v ) => parseInt( v, 10 ) )
-				.filter( ( n ) => ! Number.isNaN( n ) );
+			const urlIds = toIds(
+				query.getAll( 'filters[ids][]' ).join( ',' )
+			);
 			if ( urlIds.length > 0 ) {
 				dispatch( {
 					type: 'SET_FILTERS',

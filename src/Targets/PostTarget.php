@@ -8,11 +8,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 use BatchPilot\Contracts\FilterDefinition;
 use BatchPilot\Contracts\QueryArgs;
 use BatchPilot\Contracts\TargetInterface;
+use BatchPilot\Contracts\ValidatesFilters;
+use BatchPilot\Errors\BatchPilotError;
 
-final class PostTarget implements TargetInterface {
+final class PostTarget implements TargetInterface, ValidatesFilters {
 
 	private const SUPPORTED     = [ 'delete', 'duplicate', 'edit', 'rewrite', 'republish' ];
 	private const META_COMPARES = [ '=', '!=', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'EXISTS', 'NOT EXISTS' ];
+	private const FILTER_KEYS   = [ 'ids', 'post_type', 'status', 'author', 'modified_before', 'modified_after', 'published_before', 'published_after', 'taxonomy', 'has_comments', 'has_featured_image', 'post_parent', 'has_children', 'search', 'meta' ];
 
 	private string $post_type;
 
@@ -203,6 +206,10 @@ final class PostTarget implements TargetInterface {
 		return in_array( $operation_slug, (array) $supported, true );
 	}
 
+	public function validate_filters( QueryArgs $args ): ?BatchPilotError {
+		return FilterValidator::check( $args, self::FILTER_KEYS, $this->post_type, self::META_COMPARES );
+	}
+
 	/**
 	 * @return array<string, mixed>
 	 */
@@ -212,16 +219,16 @@ final class PostTarget implements TargetInterface {
 			'post_status' => 'any',
 		];
 
+		// Stored filters can reach here unvalidated, so anything unusable matches nothing.
+		if ( null !== $this->validate_filters( $args )
+			|| ( $args->has( 'ids' ) && empty( $args->get( 'ids' ) ) )
+			|| ( $args->has( 'status' ) && empty( $args->get( 'status' ) ) ) ) {
+			$query['post__in'] = [ 0 ];
+			return $query;
+		}
+
 		if ( $args->has( 'ids' ) ) {
-			$ids = array_values(
-				array_filter(
-					array_map( 'intval', (array) $args->get( 'ids' ) ),
-					static fn ( int $id ): bool => $id > 0
-				)
-			);
-			if ( ! empty( $ids ) ) {
-				$query['post__in'] = $ids;
-			}
+			$query['post__in'] = array_map( 'intval', (array) $args->get( 'ids' ) );
 		}
 
 		if ( $args->has( 'status' ) ) {

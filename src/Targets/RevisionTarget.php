@@ -8,8 +8,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 use BatchPilot\Contracts\FilterDefinition;
 use BatchPilot\Contracts\QueryArgs;
 use BatchPilot\Contracts\TargetInterface;
+use BatchPilot\Contracts\ValidatesFilters;
+use BatchPilot\Errors\BatchPilotError;
 
-final class RevisionTarget implements TargetInterface {
+final class RevisionTarget implements TargetInterface, ValidatesFilters {
+
+	private const FILTER_KEYS = [ 'ids', 'author', 'post_parent', 'modified_before', 'modified_after' ];
 
 	public function slug(): string {
 		return 'revision';
@@ -82,6 +86,10 @@ final class RevisionTarget implements TargetInterface {
 		return 'delete' === $operation_slug;
 	}
 
+	public function validate_filters( QueryArgs $args ): ?BatchPilotError {
+		return FilterValidator::check( $args, self::FILTER_KEYS, 'revision' );
+	}
+
 	/**
 	 * @return array<string, mixed>
 	 */
@@ -91,11 +99,13 @@ final class RevisionTarget implements TargetInterface {
 			'post_status' => 'inherit',
 		];
 
+		if ( null !== $this->validate_filters( $args ) || ( $args->has( 'ids' ) && empty( $args->get( 'ids' ) ) ) ) {
+			$query['post__in'] = [ 0 ];
+			return $query;
+		}
+
 		if ( $args->has( 'ids' ) ) {
-			$ids = array_values( array_filter( array_map( 'intval', (array) $args->get( 'ids' ) ) ) );
-			if ( ! empty( $ids ) ) {
-				$query['post__in'] = $ids;
-			}
+			$query['post__in'] = array_map( 'intval', (array) $args->get( 'ids' ) );
 		}
 		if ( $args->has( 'author' ) ) {
 			$query['author'] = (int) $args->get( 'author' );

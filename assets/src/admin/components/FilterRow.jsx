@@ -6,6 +6,7 @@ import {
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { toId, toIds } from '../toIds';
 
 const EnumInput = ( { def, value, onChange } ) => {
 	const options =
@@ -119,10 +120,10 @@ const IdInput = ( { def, value, onChange } ) => (
 		__nextHasNoMarginBottom
 		hideLabelFromVision
 		label={ def.label }
-		type="number"
+		inputMode="numeric"
 		placeholder={ __( 'ID', 'batchpilot' ) }
 		value={ value === null || value === undefined ? '' : String( value ) }
-		onChange={ ( v ) => onChange( v === '' ? null : parseInt( v, 10 ) ) }
+		onChange={ ( v ) => onChange( v === '' ? null : toId( v.trim() ) ) }
 	/>
 );
 
@@ -142,11 +143,7 @@ const IdsInput = ( { def, value, onChange } ) => {
 			value={ raw }
 			onChange={ ( v ) => {
 				setRaw( v );
-				const ids = v
-					.split( ',' )
-					.map( ( s ) => parseInt( s.trim(), 10 ) )
-					.filter( ( n ) => ! Number.isNaN( n ) && n > 0 );
-				onChange( ids );
+				onChange( toIds( v ) );
 			} }
 		/>
 	);
@@ -162,11 +159,12 @@ const TaxonomyInput = ( { value, onChange } ) => {
 	const [ ids, setIds ] = useState( initialIds );
 
 	const emit = ( nextTax, nextIds ) => {
-		const termIds = nextIds
-			.split( ',' )
-			.map( ( s ) => parseInt( s.trim(), 10 ) )
-			.filter( ( n ) => ! Number.isNaN( n ) );
-		onChange( { taxonomy: nextTax, term_ids: termIds } );
+		const termIds = toIds( nextIds );
+		onChange(
+			nextTax || termIds.length
+				? { taxonomy: nextTax, term_ids: termIds }
+				: null
+		);
 	};
 
 	return (

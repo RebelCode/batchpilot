@@ -41,6 +41,7 @@ export const useDebouncedPreview = (
 			} catch ( err ) {
 				const n = normalizeError( err );
 				if ( ! n.aborted ) {
+					setPreview( null );
 					setPreviewError( n );
 				}
 			} finally {
