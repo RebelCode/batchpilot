@@ -42,6 +42,15 @@ final class ActionSchedulerBridge {
 		\ActionScheduler::store()->delete_action( $action_id );
 	}
 
+	/**
+	 * Whether an action for this hook and args is still pending or in progress.
+	 *
+	 * @param array<int|string, mixed> $args
+	 */
+	public function has_scheduled_action( string $hook, array $args, string $group ): bool {
+		return function_exists( 'as_has_scheduled_action' ) && as_has_scheduled_action( $hook, $args, $group );
+	}
+
 	public function action_exists( int $action_id ): bool {
 		if ( ! class_exists( \ActionScheduler::class ) ) {
 			return false;

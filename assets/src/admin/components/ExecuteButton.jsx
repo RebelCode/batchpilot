@@ -39,11 +39,13 @@ const ExecuteButton = ( {
 	operation,
 	onExecute,
 	executing,
+	queued = false,
 	hasFilters = true,
 	destructive = operation === 'delete',
 } ) => {
 	const [ confirmed, setConfirmed ] = useState( false );
-	const disabled = ! preview || ! preview.preview_token || executing;
+	const disabled =
+		! preview || ! preview.preview_token || executing || queued;
 	const isDestructive = destructive;
 	const count = preview ? preview.count : 0;
 	const unfiltered = ! hasFilters && count > 0;

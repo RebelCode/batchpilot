@@ -22,9 +22,10 @@ final class ExecuteController extends RestController {
 	];
 
 	private const STATUS_MAP = [
-		'bp.target.unknown'      => 400,
-		'bp.operation.unknown'   => 400,
-		'bp.preview.stale_token' => 409,
+		'bp.target.unknown'         => 400,
+		'bp.operation.unknown'      => 400,
+		'bp.preview.stale_token'    => 409,
+		'bp.execute.already_queued' => 409,
 	];
 
 	private ExecutionService $execution;

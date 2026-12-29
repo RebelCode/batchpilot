@@ -12,6 +12,9 @@ export const initialState = {
 
 const newId = () => Math.random().toString( 36 ).slice( 2, 10 );
 
+// What the last run reported no longer applies once an input changes.
+const stale = { preview: null, previewError: null, execution: null };
+
 export const reducer = ( state, action ) => {
 	switch ( action.type ) {
 		case 'SET_TARGET':
@@ -21,7 +24,7 @@ export const reducer = ( state, action ) => {
 				...state,
 				operation: action.operation,
 				params: {},
-				preview: null,
+				...stale,
 			};
 		case 'ADD_FILTER':
 			return {
@@ -34,7 +37,7 @@ export const reducer = ( state, action ) => {
 						value: null,
 					},
 				],
-				preview: null,
+				...stale,
 			};
 		case 'UPDATE_FILTER':
 			return {
@@ -42,18 +45,18 @@ export const reducer = ( state, action ) => {
 				filters: state.filters.map( ( f ) =>
 					f.id === action.id ? { ...f, ...action.patch } : f
 				),
-				preview: null,
+				...stale,
 			};
 		case 'REMOVE_FILTER':
 			return {
 				...state,
 				filters: state.filters.filter( ( f ) => f.id !== action.id ),
-				preview: null,
+				...stale,
 			};
 		case 'SET_FILTERS':
-			return { ...state, filters: action.filters, preview: null };
+			return { ...state, filters: action.filters, ...stale };
 		case 'SET_PARAMS':
-			return { ...state, params: action.params, preview: null };
+			return { ...state, params: action.params, ...stale };
 		case 'SET_PREVIEWING':
 			return {
 				...state,
@@ -74,7 +77,11 @@ export const reducer = ( state, action ) => {
 				previewing: false,
 			};
 		case 'SET_EXECUTING':
-			return { ...state, executing: action.value };
+			return {
+				...state,
+				executing: action.value,
+				previewError: action.value ? null : state.previewError,
+			};
 		case 'SET_EXECUTION':
 			return {
 				...state,

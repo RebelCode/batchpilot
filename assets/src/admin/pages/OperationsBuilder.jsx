@@ -344,7 +344,9 @@ const OperationsBuilder = ( { api = defaultApi } ) => {
 							<PreviewPanel
 								preview={ preview }
 								previewing={ previewing }
-								previewError={ previewError }
+								previewError={
+									state.previewError || previewError
+								}
 							/>
 							<div className="bp-execute-row">
 								<ExecuteButton
@@ -355,6 +357,9 @@ const OperationsBuilder = ( { api = defaultApi } ) => {
 									}
 									onExecute={ execute }
 									executing={ state.executing }
+									queued={
+										state.execution?.status === 'queued'
+									}
 									hasFilters={
 										Object.keys(
 											filtersToArgs( state.filters )

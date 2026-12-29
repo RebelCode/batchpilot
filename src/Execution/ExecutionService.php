@@ -10,6 +10,7 @@ use BatchPilot\Contracts\PreviewResult;
 use BatchPilot\Async\ActionSchedulerBridge;
 use BatchPilot\Contracts\QueryArgs;
 use BatchPilot\Contracts\UndoResult;
+use BatchPilot\Contracts\TargetInterface;
 use BatchPilot\Contracts\TracksAffectedIds;
 use BatchPilot\Contracts\ValidatesFilters;
 use BatchPilot\Errors\BatchPilotError;
@@ -142,22 +143,12 @@ final class ExecutionService {
 		}
 		$verifier->consume( $token );
 
-		$op_id = $this->record( $target_slug, $operation_slug, (int) get_current_user_id(), $filters, $params );
-
 		$threshold = (int) apply_filters( 'batchpilot_async_threshold', 100 );
 		if ( $count > $threshold && $scheduler->is_available() ) {
-			// Pin the exact matched ID set now, at accept time, so content created or edited
-			// before Action Scheduler picks the run up can't be swept into a batch the user
-			// never previewed.
-			$this->snapshot_for_queue( $op_id, $target->query( $args ) );
-			$scheduler->schedule_single_action( time(), OperationRunner::HOOK, [ $op_id ], 'batchpilot' );
-
-			return [
-				'operation_id' => $op_id,
-				'status'       => 'queued',
-			];
+			return $this->queue( $target, $operation_slug, $filters, $params, $scheduler );
 		}
 
+		$op_id  = $this->record( $target_slug, $operation_slug, (int) get_current_user_id(), $filters, $params );
 		$result = $this->run_sync( $op_id );
 		if ( ! $result->is_ok() ) {
 			return $result->get_error() ?? new BatchPilotError( 'bp.internal', 'Unknown execution failure.' );
@@ -172,6 +163,83 @@ final class ExecutionService {
 				'failed'    => $result->failed(),
 			],
 		];
+	}
+
+	/**
+	 * @param array<string, mixed> $filters
+	 * @param array<string, mixed> $params
+	 * @return array{operation_id: int, status: string}|BatchPilotError
+	 */
+	private function queue( TargetInterface $target, string $operation_slug, array $filters, array $params, ActionSchedulerBridge $scheduler ) {
+		$duplicate = new BatchPilotError( 'bp.execute.already_queued', __( 'This operation is already queued. Check History for its progress.', 'batchpilot' ) );
+		$lock      = 'batchpilot_queue_lock_' . md5( (string) wp_json_encode( [ $target->slug(), $operation_slug, $filters ] ) );
+		if ( ! $this->acquire_lock( $lock ) ) {
+			return $duplicate;
+		}
+
+		try {
+			if ( $this->is_queued( $target->slug(), $operation_slug, $filters, $params, $scheduler ) ) {
+				return $duplicate;
+			}
+
+			$op_id = $this->record( $target->slug(), $operation_slug, (int) get_current_user_id(), $filters, $params );
+
+			// Pin the exact matched ID set now, at accept time, so content created or edited
+			// before Action Scheduler picks the run up can't be swept into a batch the user
+			// never previewed.
+			$this->snapshot_for_queue( $op_id, $target->query( QueryArgs::from_array( $filters ) ) );
+			$scheduler->schedule_single_action( time(), OperationRunner::HOOK, [ $op_id ], 'batchpilot' );
+		} finally {
+			\delete_option( $lock );
+		}
+
+		return [
+			'operation_id' => $op_id,
+			'status'       => 'queued',
+		];
+	}
+
+	/**
+	 * The history row alone isn't proof: a run that died stays "pending" or "running"
+	 * for ever, so it only counts while Action Scheduler still holds its action.
+	 *
+	 * @param array<string, mixed> $filters
+	 * @param array<string, mixed> $params
+	 */
+	private function is_queued( string $target_slug, string $operation_slug, array $filters, array $params, ActionSchedulerBridge $scheduler ): bool {
+		$secrets = [];
+		foreach ( self::SECRET_PARAMS as $key ) {
+			if ( isset( $params[ $key ] ) && '' !== $params[ $key ] ) {
+				$secrets[ $key ] = $params[ $key ];
+				$params[ $key ]  = '';
+			}
+		}
+
+		foreach ( $this->operations_repo->unfinished_queued( $operation_slug, $target_slug ) as $row ) {
+			$row_secrets = \get_transient( 'batchpilot_op_secrets_' . $row->id() );
+			if ( $row->filters() == $filters && $row->params() == $params // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- Key order is irrelevant.
+				&& ( is_array( $row_secrets ) ? $row_secrets : [] ) === $secrets
+				&& $scheduler->has_scheduled_action( OperationRunner::HOOK, [ $row->id() ], 'batchpilot' ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * add_option() is atomic on the unique option name, so only one request wins; a lock
+	 * older than five minutes belongs to a request that died and is taken over.
+	 */
+	private function acquire_lock( string $lock ): bool {
+		if ( \add_option( $lock, time(), '', false ) ) {
+			return true;
+		}
+		if ( (int) \get_option( $lock ) > time() - 300 ) {
+			return false;
+		}
+		\update_option( $lock, time(), false );
+		return true;
 	}
 
 	public function find_operation( int $operation_id ): ?Operation {
@@ -192,14 +260,9 @@ final class ExecutionService {
 			return UndoResult::error( new BatchPilotError( 'bp.operation.unknown', 'Operation type no longer registered.', [ 'type' => $row->type() ] ) );
 		}
 
-		// add_option() is atomic on the unique option name, so only one request wins; a lock
-		// older than five minutes belongs to a request that died and is taken over.
 		$lock = 'batchpilot_undo_lock_' . $operation_id;
-		if ( ! \add_option( $lock, time(), '', false ) ) {
-			if ( (int) \get_option( $lock ) > time() - 300 ) {
-				return UndoResult::error( new BatchPilotError( 'bp.undo.in_progress', __( 'This operation is already being undone.', 'batchpilot' ), [ 'id' => $operation_id ] ) );
-			}
-			\update_option( $lock, time(), false );
+		if ( ! $this->acquire_lock( $lock ) ) {
+			return UndoResult::error( new BatchPilotError( 'bp.undo.in_progress', __( 'This operation is already being undone.', 'batchpilot' ), [ 'id' => $operation_id ] ) );
 		}
 
 		try {

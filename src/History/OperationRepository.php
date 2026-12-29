@@ -120,6 +120,20 @@ final class OperationRepository {
 		return $row ? Operation::from_row( $row ) : null;
 	}
 
+	/**
+	 * Background runs that haven't finished, as far as the history table knows.
+	 *
+	 * @return Operation[]
+	 */
+	public function unfinished_queued( string $type, string $target ): array {
+		$rows = $this->db->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$this->db->prepare( "SELECT * FROM {$this->table()} WHERE type = %s AND target = %s AND status IN ( 'pending', 'running' ) AND queued_ids_json IS NOT NULL", $type, $target ),
+			ARRAY_A
+		);
+
+		return array_map( [ Operation::class, 'from_row' ], is_array( $rows ) ? $rows : [] );
+	}
+
 	/** @return Operation[] */
 	public function list( int $limit, int $offset ): array {
 		$rows = $this->db->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
