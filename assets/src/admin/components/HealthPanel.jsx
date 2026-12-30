@@ -4,9 +4,6 @@ import { Card, CardBody, Spinner, Notice } from '@wordpress/components';
 import { normalizeError } from '../api';
 
 const hposDetail = ( hpos ) => {
-	if ( ! hpos.available ) {
-		return __( 'Not applicable.', 'batchpilot' );
-	}
 	if ( ! hpos.enabled ) {
 		return __( 'Available but disabled.', 'batchpilot' );
 	}
@@ -75,7 +72,7 @@ const HealthPanel = ( { api } ) => {
 				? ''
 				: __( 'Optional: install to expose MCP tools.', 'batchpilot' ),
 		},
-		{
+		report.hpos.available && {
 			id: 'hpos',
 			label: __( 'HPOS (WooCommerce)', 'batchpilot' ),
 			status: report.hpos.enabled ? 'ok' : 'warn',
@@ -98,7 +95,7 @@ const HealthPanel = ( { api } ) => {
 				? __( 'DISABLE_WP_CRON is set.', 'batchpilot' )
 				: '',
 		},
-	];
+	].filter( Boolean );
 
 	return (
 		<Card>

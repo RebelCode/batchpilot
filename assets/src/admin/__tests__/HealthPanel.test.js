@@ -25,10 +25,7 @@ describe( 'HealthPanel', () => {
 			'data-status',
 			'warn'
 		);
-		expect( screen.getByTestId( 'health-hpos' ) ).toHaveAttribute(
-			'data-status',
-			'warn'
-		);
+		expect( screen.queryByTestId( 'health-hpos' ) ).toBeNull();
 		expect( screen.getByTestId( 'health-tables' ) ).toHaveAttribute(
 			'data-status',
 			'ok'
