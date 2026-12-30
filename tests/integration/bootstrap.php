@@ -24,4 +24,22 @@ tests_add_filter(
 	}
 );
 
+if ( getenv( 'BATCHPILOT_TEST_WC' ) ) {
+	tests_add_filter(
+		'muplugins_loaded',
+		static function (): void {
+			require WP_PLUGIN_DIR . '/woocommerce/woocommerce.php';
+		}
+	);
+	tests_add_filter(
+		'setup_theme',
+		static function (): void {
+			WC_Install::install();
+			// Reload roles so the capabilities the installer adds apply to this process.
+			$GLOBALS['wp_roles'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			wp_roles();
+		}
+	);
+}
+
 require $_tests_dir . '/includes/bootstrap.php';

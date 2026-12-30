@@ -130,6 +130,14 @@ final class DeleteOperation implements OperationInterface {
 				continue;
 			}
 
+			// WooCommerce only removes variations and lookup rows for a user who can delete posts.
+			if ( $permanent && class_exists( 'WooCommerce' ) && in_array( $post->post_type, [ 'product', 'product_variation' ], true )
+				&& ! current_user_can( 'delete_posts' ) ) {
+				++$failed;
+				$item_errors[ $id ] = __( 'Run this as a user who can delete posts (WP-CLI: --user), so WooCommerce removes the variations too.', 'batchpilot' );
+				continue;
+			}
+
 			$result = $permanent ? wp_delete_post( $id, true ) : wp_trash_post( $id );
 
 			if ( false === $result || null === $result ) {
