@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-30
+
 ### Added
 
 - Filters: title or content contains, and custom field (key, comparison, value).
@@ -25,6 +27,12 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 - Bulk-edit passwords are cleared from history once the run finishes; stale running operations are marked failed.
 - WP-CLI commands ask for confirmation unless `--yes` is passed.
 - Post list actions only appear for administrators and registered targets.
+- Public custom post types are offered as targets, and bulk edit lists only the target's taxonomies.
+- Deleting and duplicating WooCommerce products keeps variations and lookup rows. Rewrite & Republish is offered for other content types.
+- Undoing a delete restores each post's previous status.
+- Unusable filter input is rejected, bulk edit with no change doesn't run, and the same background operation isn't queued twice.
+- Selected posts survive the post list link rewrite, and each post row shows one Duplicate link.
+- Admin screens fit small screens, with readable counts, labels and pagination.
 
 ## [1.2.0] - 2026-10-24
 

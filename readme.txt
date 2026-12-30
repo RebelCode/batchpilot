@@ -4,7 +4,7 @@ Tags: bulk delete, bulk edit, duplicate posts, bulk operations, undo
 Requires at least: 6.9
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ Three operations on posts, pages, and any registered public post type:
 * Duplicate. Copies meta, taxonomies, featured image, and optionally child posts.
 * Bulk edit. Change status, author, publish dates, taxonomies, password, comment status, or menu order.
 
-Thirteen filters narrow the matching set: specific IDs, post type, status, author, date ranges (modified, published), taxonomy terms, has comments, has featured image, parent, children.
+Filters narrow the matching set: specific IDs, post type, status, author, date ranges (modified, published), taxonomy terms, title or content, custom field, has comments, has featured image, parent, children.
 
 Four ways to drive it:
 
@@ -95,6 +95,28 @@ By default, uninstall leaves your operation history in place. To drop everything
 4. Dashboard with quick actions, weekly stats, and environment checks for Action Scheduler, Abilities API, and database tables.
 
 == Changelog ==
+
+= 1.3.0 =
+
+* Security: bulk edit and duplicate now check your publish, author and term permissions on every item, and changing to the trash status requires permission to delete the post.
+* Security: passwords set with bulk edit are kept out of the history log.
+* Fixed: post list actions show for administrators only, on supported content types.
+* New: filter by title or content, and by custom field.
+* New: clean up old post revisions, and filter auto-drafts.
+* New: abilities to execute, undo and read history for AI agents.
+* New: a confirmation step before every destructive operation and before undo. WP-CLI commands ask too, unless you pass `--yes`.
+* New: History shows who ran each operation and marks undone ones.
+* New: public custom post types are offered as targets.
+* Improved: the dashboard, history, preview and filters fit small screens, with clearer labels, counts and pagination.
+* Fixed: deleting and duplicating WooCommerce products keeps their variations and lookup data.
+* Fixed: undoing a delete restores each post's previous status.
+* Fixed: filter input that can't be used is rejected with a message.
+* Fixed: the "has children" filter and "Also duplicate child posts" now work.
+* Fixed: bulk edit runs only when there is a change to make, keeps backslashes, and leaves undated drafts' dates alone.
+* Fixed: undo keeps duplicates you've edited since and tells you, and appears only for runs that changed something.
+* Fixed: the same background operation is queued once, and queued runs show how many items matched.
+* Fixed: selected posts carry over from the post list to the Operations Builder.
+* Fixed: batch size and default permanent delete settings now apply.
 
 = 1.2.0 =
 

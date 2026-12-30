@@ -30,21 +30,50 @@ final class InvalidFiltersTest extends TestCase {
 	 */
 	public function invalid_filters(): array {
 		return [
-			'hash before an ID'      => [ [ 'ids' => [ '#1328' ] ] ],
-			'letters as an ID'       => [ [ 'ids' => [ 'abc' ] ] ],
-			'two IDs with no comma'  => [ [ 'ids' => [ '1328 1329' ] ] ],
-			'term name'              => [ [ 'taxonomy' => [ 'taxonomy' => 'category', 'term_ids' => [ 'News' ] ] ] ],
-			'no term IDs'            => [ [ 'taxonomy' => [ 'taxonomy' => 'category', 'term_ids' => [] ] ] ],
-			'unknown taxonomy'       => [ [ 'taxonomy' => [ 'taxonomy' => 'categroy', 'term_ids' => [ 1 ] ] ] ],
-			'unknown status'         => [ [ 'status' => [ 'publsh' ] ] ],
-			'author name'            => [ [ 'author' => 'admin' ] ],
-			'parent name'            => [ [ 'post_parent' => 'about' ] ],
-			'unparseable date'       => [ [ 'modified_before' => 'abc' ] ],
-			'text as a yes/no'       => [ [ 'has_comments' => 'abc' ] ],
-			'blank search'           => [ [ 'search' => '   ' ] ],
-			'custom field, no key'   => [ [ 'meta' => [ 'key' => '', 'compare' => '=', 'value' => 'x' ] ] ],
-			'other post type'        => [ [ 'post_type' => 'page' ] ],
-			'unknown filter'         => [ [ 'id' => [ 1 ] ] ],
+			'hash before an ID'     => [ [ 'ids' => [ '#1328' ] ] ],
+			'letters as an ID'      => [ [ 'ids' => [ 'abc' ] ] ],
+			'two IDs with no comma' => [ [ 'ids' => [ '1328 1329' ] ] ],
+			'term name'             => [
+				[
+					'taxonomy' => [
+						'taxonomy' => 'category',
+						'term_ids' => [ 'News' ],
+					],
+				],
+			],
+			'no term IDs'           => [
+				[
+					'taxonomy' => [
+						'taxonomy' => 'category',
+						'term_ids' => [],
+					],
+				],
+			],
+			'unknown taxonomy'      => [
+				[
+					'taxonomy' => [
+						'taxonomy' => 'categroy',
+						'term_ids' => [ 1 ],
+					],
+				],
+			],
+			'unknown status'        => [ [ 'status' => [ 'publsh' ] ] ],
+			'author name'           => [ [ 'author' => 'admin' ] ],
+			'parent name'           => [ [ 'post_parent' => 'about' ] ],
+			'unparseable date'      => [ [ 'modified_before' => 'abc' ] ],
+			'text as a yes/no'      => [ [ 'has_comments' => 'abc' ] ],
+			'blank search'          => [ [ 'search' => '   ' ] ],
+			'custom field, no key'  => [
+				[
+					'meta' => [
+						'key'     => '',
+						'compare' => '=',
+						'value'   => 'x',
+					],
+				],
+			],
+			'other post type'       => [ [ 'post_type' => 'page' ] ],
+			'unknown filter'        => [ [ 'id' => [ 1 ] ] ],
 		];
 	}
 
@@ -84,13 +113,16 @@ final class InvalidFiltersTest extends TestCase {
 			'preview',
 			$this->run_body(
 				[
-					'ids'             => [ (string) $id ],
-					'status'          => [ 'publish' ],
-					'post_type'       => 'post',
-					'modified_after'  => '2000-01-01',
-					'has_comments'    => false,
-					'post_parent'     => 0,
-					'taxonomy'        => [ 'taxonomy' => 'category', 'term_ids' => [ 1 ] ],
+					'ids'            => [ (string) $id ],
+					'status'         => [ 'publish' ],
+					'post_type'      => 'post',
+					'modified_after' => '2000-01-01',
+					'has_comments'   => false,
+					'post_parent'    => 0,
+					'taxonomy'       => [
+						'taxonomy' => 'category',
+						'term_ids' => [ 1 ],
+					],
 				]
 			)
 		);
