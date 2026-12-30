@@ -19,6 +19,7 @@ describe( 'TargetPicker', () => {
 		expect(
 			screen.getByRole( 'button', { name: 'Posts' } )
 		).toBeInTheDocument();
+		expect( screen.queryByText( 'post' ) ).not.toBeInTheDocument();
 		await userEvent.click(
 			screen.getByRole( 'button', { name: 'Pages' } )
 		);

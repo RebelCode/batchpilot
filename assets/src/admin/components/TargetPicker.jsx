@@ -24,7 +24,6 @@ const TargetPicker = ( { targets, selected, onSelect } ) => (
 				>
 					<span className="bp-choice__label">{ t.label }</span>
 					<span className="bp-choice__meta">
-						<span className="bp-chip">{ t.slug }</span>
 						<span className="bp-choice__hint">
 							{ filterCountLabel( ( t.filters || [] ).length ) }
 						</span>
