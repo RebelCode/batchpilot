@@ -71,7 +71,7 @@
 	.bp-page-subtitle {
 		color: var(--bp-ink-3);
 		font-size: 14px;
-		max-width: 65ch;
+		text-wrap: balance;
 		margin: 0;
 	}
 
@@ -212,7 +212,7 @@
 	}
 
 	// ---------- Preset cards ----------
-	.batchpilot-preset-cards {
+	.bp-preset-cards {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 		gap: 14px;
@@ -280,6 +280,10 @@
 		letter-spacing: 0;
 	}
 
+	.bp-chip--label {
+		text-transform: none;
+	}
+
 	.bp-chip--accent {
 		color: var(--bp-accent-ink);
 		background: var(--bp-accent-soft);
@@ -294,6 +298,7 @@
 
 		li {
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
 			gap: 12px;
 			padding: 12px 0;
@@ -450,6 +455,12 @@
 		padding: 22px 24px;
 	}
 
+	@media (max-width: 400px) {
+		.bp-step__body {
+			padding: 16px 12px;
+		}
+	}
+
 	.bp-step__subsection {
 		margin-top: 24px;
 		padding-top: 20px;
@@ -503,6 +514,10 @@
 		background: #b91c1c;
 		border-color: #b91c1c;
 		color: #fff;
+
+		&:disabled {
+			opacity: 0.45;
+		}
 
 		&:hover:not(:disabled) {
 			background: #991b1b;
@@ -923,6 +938,10 @@
 		}
 	}
 
+	.bp-history__scroll {
+		overflow-x: auto;
+	}
+
 	.bp-history__time {
 		font-family: var(--bp-mono);
 		font-size: 12px;
@@ -1014,6 +1033,7 @@
 	// Status pills
 	.bp-status {
 		display: inline-flex;
+		white-space: nowrap;
 		align-items: center;
 		gap: 6px;
 		font-size: 12px;
@@ -1241,6 +1261,10 @@
 		}
 	}
 
+	.bp-preview__col-title {
+		overflow-wrap: anywhere;
+	}
+
 	.bp-preview__col-id {
 		font-family: var(--bp-mono);
 		color: var(--bp-ink-3);
@@ -1255,6 +1279,57 @@
 		font-family: var(--bp-mono);
 		color: var(--bp-ink-3);
 		width: 140px;
+	}
+
+	// Both wide tables become one card per row below the widths they fit in.
+	@media (max-width: 960px) {
+		.bp-history__table,
+		.bp-preview__table {
+			display: block;
+
+			thead {
+				display: none;
+			}
+
+			tbody,
+			tr {
+				display: block;
+			}
+
+			tbody tr {
+				padding: 10px 14px;
+
+				& + tr {
+					border-top: 1px solid var(--bp-border);
+				}
+			}
+
+			td {
+				display: flex;
+				align-items: baseline;
+				gap: 12px;
+				width: auto;
+				min-width: 0;
+				padding: 3px 0;
+				white-space: normal;
+				overflow-wrap: anywhere;
+
+				&[data-label]::before {
+					content: attr(data-label);
+					flex: 0 0 80px;
+					font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+					font-size: 11px;
+					font-weight: 600;
+					letter-spacing: 0.06em;
+					text-transform: uppercase;
+					color: var(--bp-ink-3);
+				}
+			}
+		}
+
+		.bp-history__row-actions {
+			flex-wrap: wrap;
+		}
 	}
 
 	.bp-preview__no-rows {
@@ -1374,10 +1449,6 @@
 		.bp-filter-row__label {
 			grid-column: 1 / -1;
 		}
-
-		.bp-filter-row__taxonomy {
-			grid-template-columns: 1fr;
-		}
 	}
 
 	.bp-filter-row__label {
@@ -1425,6 +1496,12 @@
 		gap: 8px;
 	}
 
+	@media (max-width: 600px) {
+		.bp-filter-row__taxonomy {
+			grid-template-columns: 1fr;
+		}
+	}
+
 	.bp-filter-row__meta {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1470,4 +1547,31 @@
 			background: #fef2f2;
 		}
 	}
+}
+
+.bp-details {
+	dl {
+		margin: 0;
+	}
+
+	dl > div {
+		margin-bottom: 8px;
+	}
+
+	dt {
+		font-weight: 600;
+	}
+
+	dd {
+		margin: 0;
+	}
+
+	dd,
+	p {
+		overflow-wrap: anywhere;
+	}
+}
+
+.bp-choice__label {
+	overflow-wrap: anywhere;
 }
