@@ -1,15 +1,16 @@
 import { useEffect, useState } from '@wordpress/element';
 import { Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { formatCount } from '../format';
 
 const StatsCard = ( { api } ) => {
-	const [ ops, setOps ] = useState( null );
+	const [ week, setWeek ] = useState( null );
 	const [ schedules, setSchedules ] = useState( null );
 
 	useEffect( () => {
-		api.listOperations( { limit: 100, offset: 0 } )
-			.then( setOps )
-			.catch( () => setOps( [] ) );
+		api.fetchStats()
+			.then( setWeek )
+			.catch( () => setWeek( { operations: 0, items: 0 } ) );
 		if ( api.listSchedules ) {
 			api.listSchedules()
 				.then( ( res ) => setSchedules( res.schedules || [] ) )
@@ -17,11 +18,10 @@ const StatsCard = ( { api } ) => {
 		}
 	}, [ api ] );
 
-	if ( ops === null ) {
+	if ( week === null ) {
 		return <Spinner />;
 	}
 
-	const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 	const parseTs = ( s ) => {
 		if ( ! s ) {
 			return NaN;
@@ -29,13 +29,6 @@ const StatsCard = ( { api } ) => {
 		const hasTz = /[zZ]|[+-]\d{2}:?\d{2}$/.test( s );
 		return Date.parse( hasTz ? s : s + 'Z' );
 	};
-	const thisWeek = ops.filter(
-		( op ) => parseTs( op.created_at ) >= weekAgo
-	);
-	const items = thisWeek.reduce(
-		( sum, op ) => sum + ( op.affected_count || 0 ),
-		0
-	);
 
 	const activeSchedules = ( schedules || [] ).filter( ( s ) => s.enabled );
 	const nextRun = activeSchedules
@@ -53,7 +46,7 @@ const StatsCard = ( { api } ) => {
 					className="bp-metric__value"
 					data-testid="stats-ops-this-week"
 				>
-					{ thisWeek.length }
+					{ formatCount( week.operations ) }
 				</p>
 			</div>
 			<div className="bp-metric">
@@ -64,7 +57,7 @@ const StatsCard = ( { api } ) => {
 					className="bp-metric__value"
 					data-testid="stats-items-affected"
 				>
-					{ items }
+					{ formatCount( week.items ) }
 				</p>
 			</div>
 			{ schedules !== null && (
@@ -77,7 +70,7 @@ const StatsCard = ( { api } ) => {
 							className="bp-metric__value"
 							data-testid="stats-active-schedules"
 						>
-							{ activeSchedules.length }
+							{ formatCount( activeSchedules.length ) }
 						</p>
 					</div>
 					<div className="bp-metric">

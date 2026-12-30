@@ -22,7 +22,7 @@ describe( 'HistoryTable', () => {
 		const api = {
 			listOperations: jest
 				.fn()
-				.mockResolvedValueOnce( rows( 20 ) )
+				.mockResolvedValueOnce( rows( 21 ) )
 				.mockResolvedValueOnce( rows( 3 ) ),
 		};
 		render( <HistoryTable api={ api } pageSize={ 20 } /> );
@@ -34,10 +34,23 @@ describe( 'HistoryTable', () => {
 		);
 		await waitFor( () =>
 			expect( api.listOperations ).toHaveBeenCalledWith( {
-				limit: 20,
+				limit: 21,
 				offset: 20,
 			} )
 		);
+	} );
+
+	it( 'disables Next when the first page is exactly full', async () => {
+		const api = {
+			listOperations: jest.fn().mockResolvedValue( rows( 20 ) ),
+		};
+		render( <HistoryTable api={ api } pageSize={ 20 } /> );
+		await waitFor( () =>
+			expect( screen.getAllByRole( 'row' ) ).toHaveLength( 21 )
+		);
+		expect(
+			screen.getByRole( 'button', { name: /next/i } )
+		).toBeDisabled();
 	} );
 
 	it( 'invokes onRowAction with view / undo / rerun', async () => {

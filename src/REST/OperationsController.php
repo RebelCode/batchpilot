@@ -38,6 +38,10 @@ final class OperationsController extends RestController {
 		return new WP_REST_Response( array_map( [ $this, 'serialize' ], $rows ) );
 	}
 
+	public function handle_stats( WP_REST_Request $request ): WP_REST_Response {
+		return new WP_REST_Response( $this->operations->totals_since( gmdate( 'Y-m-d H:i:s', time() - WEEK_IN_SECONDS ) ) );
+	}
+
 	public function handle_single( WP_REST_Request $request ): WP_REST_Response {
 		$op = $this->operations->find( (int) $request['id'] );
 		if ( null === $op ) {
@@ -59,22 +63,27 @@ final class OperationsController extends RestController {
 			$undoable = false;
 		}
 
+		$target = 'revision' === $op->target() ? null : get_post_type_object( $op->target() );
+		$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+
 		return [
-			'user_name'      => false === $user ? '' : (string) $user->display_name,
-			'source'         => isset( $op->params()['__schedule_id'] ) ? 'schedule' : ( $op->user_id() > 0 ? 'user' : 'system' ),
-			'undoable'       => $undoable,
-			'id'             => $op->id(),
-			'type'           => $op->type(),
-			'target'         => $op->target(),
-			'user_id'        => $op->user_id(),
-			'filters'        => $op->filters(),
-			'params'         => $op->params(),
-			'affected_count' => $op->affected_count(),
-			'affected_ids'   => $op->affected_ids(),
-			'status'         => $op->status(),
-			'error_message'  => $op->error_message(),
-			'created_at'     => $op->created_at(),
-			'completed_at'   => $op->completed_at(),
+			'target_label'     => 'revision' === $op->target() ? __( 'Revisions', 'batchpilot' ) : ( null === $target ? $op->target() : (string) $target->labels->name ),
+			'created_at_label' => (string) wp_date( $format, (int) strtotime( $op->created_at() . ' UTC' ) ),
+			'user_name'        => false === $user ? '' : (string) $user->display_name,
+			'source'           => isset( $op->params()['__schedule_id'] ) ? 'schedule' : ( $op->user_id() > 0 ? 'user' : 'system' ),
+			'undoable'         => $undoable,
+			'id'               => $op->id(),
+			'type'             => $op->type(),
+			'target'           => $op->target(),
+			'user_id'          => $op->user_id(),
+			'filters'          => $op->filters(),
+			'params'           => $op->params(),
+			'affected_count'   => $op->affected_count(),
+			'affected_ids'     => $op->affected_ids(),
+			'status'           => $op->status(),
+			'error_message'    => $op->error_message(),
+			'created_at'       => $op->created_at(),
+			'completed_at'     => $op->completed_at(),
 		];
 	}
 }

@@ -2,37 +2,28 @@ import { render, screen, waitFor } from '@testing-library/react';
 import StatsCard from '../components/StatsCard';
 
 describe( 'StatsCard', () => {
-	it( 'shows counts derived from operations list', async () => {
+	it( 'shows the weekly totals counted by the server, formatted', async () => {
 		const api = {
-			listOperations: jest.fn().mockResolvedValue( [
-				{
-					id: 1,
-					affected_count: 5,
-					status: 'completed',
-					created_at: new Date().toISOString(),
-				},
-				{
-					id: 2,
-					affected_count: 3,
-					status: 'completed',
-					created_at: new Date().toISOString(),
-				},
-			] ),
+			fetchStats: jest
+				.fn()
+				.mockResolvedValue( { operations: 506, items: 1014085 } ),
 		};
 		render( <StatsCard api={ api } /> );
 		await waitFor( () =>
 			expect(
 				screen.getByTestId( 'stats-ops-this-week' )
-			).toHaveTextContent( '2' )
+			).toHaveTextContent( '506' )
 		);
 		expect(
 			screen.getByTestId( 'stats-items-affected' )
-		).toHaveTextContent( '8' );
+		).toHaveTextContent( '1,014,085' );
 	} );
 
 	it( 'shows schedule tiles with zero and none when Pro has no schedules', async () => {
 		const api = {
-			listOperations: jest.fn().mockResolvedValue( [] ),
+			fetchStats: jest
+				.fn()
+				.mockResolvedValue( { operations: 0, items: 0 } ),
 			listSchedules: jest.fn().mockResolvedValue( { schedules: [] } ),
 		};
 		render( <StatsCard api={ api } /> );
@@ -48,7 +39,9 @@ describe( 'StatsCard', () => {
 
 	it( 'counts enabled schedules only', async () => {
 		const api = {
-			listOperations: jest.fn().mockResolvedValue( [] ),
+			fetchStats: jest
+				.fn()
+				.mockResolvedValue( { operations: 0, items: 0 } ),
 			listSchedules: jest.fn().mockResolvedValue( {
 				schedules: [
 					{ enabled: true, next_run_at: '2030-01-01 00:00:00' },
@@ -69,7 +62,9 @@ describe( 'StatsCard', () => {
 
 	it( 'hides schedule tiles when the schedules endpoint is unavailable', async () => {
 		const api = {
-			listOperations: jest.fn().mockResolvedValue( [] ),
+			fetchStats: jest
+				.fn()
+				.mockResolvedValue( { operations: 0, items: 0 } ),
 			listSchedules: jest
 				.fn()
 				.mockRejectedValue( { code: 'rest_no_route' } ),

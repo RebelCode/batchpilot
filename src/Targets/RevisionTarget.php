@@ -74,7 +74,7 @@ final class RevisionTarget implements TargetInterface, ValidatesFilters {
 
 		return [
 			'id'            => (int) $revision->ID,
-			'title'         => null === $parent ? (string) $revision->post_title : (string) $parent->post_title,
+			'title'         => html_entity_decode( (string) ( null === $parent ? $revision->post_title : $parent->post_title ), ENT_QUOTES, 'UTF-8' ),
 			'status'        => (string) $revision->post_status,
 			'date'          => (string) $revision->post_modified,
 			'edit_url'      => (string) get_edit_post_link( (int) $revision->post_parent, 'raw' ),

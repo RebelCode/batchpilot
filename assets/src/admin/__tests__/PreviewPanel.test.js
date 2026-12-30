@@ -41,6 +41,20 @@ describe( 'PreviewPanel', () => {
 		).toHaveAttribute( 'href', 'http://x/edit/1' );
 	} );
 
+	it( 'says how many of the matches are shown', () => {
+		render(
+			<PreviewPanel
+				preview={ {
+					count: 1284,
+					display_rows: [ { id: 1, title: 'First' } ],
+				} }
+			/>
+		);
+		expect(
+			screen.getByText( 'Showing 1 of 1,284 matches' )
+		).toBeInTheDocument();
+	} );
+
 	it( 'shows error message when previewError is set', () => {
 		render(
 			<PreviewPanel

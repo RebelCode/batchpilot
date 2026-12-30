@@ -1,13 +1,6 @@
 import { Spinner, Notice } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-
-const formatCount = ( n ) => {
-	try {
-		return new Intl.NumberFormat().format( n );
-	} catch ( e ) {
-		return String( n );
-	}
-};
+import { formatCount } from '../format';
 
 const PreviewPanel = ( { preview, previewing, previewError } ) => {
 	if ( previewError ) {
@@ -125,9 +118,15 @@ const PreviewPanel = ( { preview, previewing, previewError } ) => {
 					<div className="bp-preview__rows-header">
 						<span>
 							{ sprintf(
-								/* translators: %s: pre-formatted row count */
-								__( 'Showing %s of matches', 'batchpilot' ),
-								formatCount( rows.length )
+								/* translators: 1: rows shown, 2: total matched items */
+								_n(
+									'Showing %1$s of %2$s match',
+									'Showing %1$s of %2$s matches',
+									count,
+									'batchpilot'
+								),
+								formatCount( rows.length ),
+								formatCount( count )
 							) }
 						</span>
 						<span className="bp-preview__rows-hint">
@@ -155,10 +154,13 @@ const PreviewPanel = ( { preview, previewing, previewError } ) => {
 						<tbody>
 							{ rows.map( ( r ) => (
 								<tr key={ r.id }>
-									<td className="bp-preview__col-id">
+									<td
+										className="bp-preview__col-id"
+										data-label={ __( 'ID', 'batchpilot' ) }
+									>
 										{ r.id }
 									</td>
-									<td>
+									<td className="bp-preview__col-title">
 										{ r.edit_url ? (
 											<a
 												href={ r.edit_url }
@@ -181,13 +183,25 @@ const PreviewPanel = ( { preview, previewing, previewError } ) => {
 											</span>
 										) }
 									</td>
-									<td className="bp-preview__col-status">
-										<span className="bp-chip">
-											{ r.status }
+									<td
+										className="bp-preview__col-status"
+										data-label={ __(
+											'Status',
+											'batchpilot'
+										) }
+									>
+										<span className="bp-chip bp-chip--label">
+											{ r.status_label || r.status }
 										</span>
 									</td>
-									<td className="bp-preview__col-date">
-										{ r.date }
+									<td
+										className="bp-preview__col-date"
+										data-label={ __(
+											'Date',
+											'batchpilot'
+										) }
+									>
+										{ r.date_label || r.date }
 									</td>
 								</tr>
 							) ) }

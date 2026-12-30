@@ -65,7 +65,15 @@ final class PreviewController extends RestController {
 		$display_rows = [];
 		if ( null !== $target_obj ) {
 			foreach ( $result->sample_ids() as $id ) {
-				$display_rows[] = $target_obj->get_display( (int) $id );
+				$row    = $target_obj->get_display( (int) $id );
+				$status = get_post_status_object( (string) ( $row['status'] ?? '' ) );
+				if ( null !== $status ) {
+					$row['status_label'] = (string) $status->label;
+				}
+				if ( ! empty( $row['date'] ) ) {
+					$row['date_label'] = (string) mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $row['date'] );
+				}
+				$display_rows[] = $row;
 			}
 		}
 

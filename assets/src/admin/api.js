@@ -47,6 +47,8 @@ export const createApi = ( fetchFn = apiFetch ) => {
 				undefined,
 				signal
 			),
+		fetchStats: ( signal ) =>
+			call( '/operations/stats', 'GET', undefined, signal ),
 		getOperation: ( id, signal ) =>
 			call( `/operations/${ id }`, 'GET', undefined, signal ),
 		undoOperation: ( id, signal ) =>

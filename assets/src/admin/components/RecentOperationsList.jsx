@@ -1,7 +1,8 @@
 import { useEffect, useState } from '@wordpress/element';
 import { Button, Spinner, Notice } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { normalizeError } from '../api';
+import { formatCount, statusLabel, typeLabel } from '../format';
 
 const UNDOABLE = [ 'delete', 'duplicate', 'edit' ];
 
@@ -33,16 +34,16 @@ const RecentOperationsList = ( { api } ) => {
 					? sprintf(
 							/* translators: 1: number of items restored, 2: number of items skipped. */
 							__(
-								'Restored %1$d. Skipped %2$d that were edited after they were created.',
+								'Restored %1$s. Skipped %2$s that were edited after they were created.',
 								'batchpilot'
 							),
-							r.restored,
-							r.skipped
+							formatCount( r.restored ),
+							formatCount( r.skipped )
 					  )
 					: sprintf(
-							/* translators: %d: number of items restored. */
-							__( 'Restored %d', 'batchpilot' ),
-							r.restored
+							/* translators: %s: number of items restored. */
+							__( 'Restored %s', 'batchpilot' ),
+							formatCount( r.restored )
 					  ),
 			} );
 			reload();
@@ -77,13 +78,28 @@ const RecentOperationsList = ( { api } ) => {
 				<ul className="recent-operations">
 					{ ops.map( ( op ) => (
 						<li key={ op.id }>
-							<span className="bp-chip bp-chip--accent">
-								{ op.type }
+							<span className="bp-chip bp-chip--accent bp-chip--label">
+								{ typeLabel( op.type ) }
 							</span>
-							<span className="bp-chip">{ op.target }</span>
-							<time>
-								{ op.affected_count }{ ' ' }
-								{ __( 'items', 'batchpilot' ) } · { op.status }
+							<span className="bp-chip bp-chip--label">
+								{ op.target_label || op.target }
+							</span>
+							<time
+								dateTime={ op.created_at }
+								title={ op.created_at_label || op.created_at }
+							>
+								{ sprintf(
+									/* translators: %s: number of items */
+									_n(
+										'%s item',
+										'%s items',
+										op.affected_count,
+										'batchpilot'
+									),
+									formatCount( op.affected_count )
+								) }
+								{ ' · ' }
+								{ statusLabel( op.status ) }
 							</time>
 							{ ( op.undoable ?? UNDOABLE.includes( op.type ) ) &&
 								op.status === 'completed' && (

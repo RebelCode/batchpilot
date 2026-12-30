@@ -1,6 +1,7 @@
 import { useEffect, useState } from '@wordpress/element';
 import { Button, Spinner } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { formatCount, statusLabel, typeLabel } from '../format';
 
 const MIN = 60;
 const HOUR = 3600;
@@ -42,15 +43,6 @@ const relativeTime = ( iso ) => {
 	);
 };
 
-const statusLabel = {
-	completed: __( 'Completed', 'batchpilot' ),
-	running: __( 'Running', 'batchpilot' ),
-	failed: __( 'Failed', 'batchpilot' ),
-	queued: __( 'Queued', 'batchpilot' ),
-	pending: __( 'Pending', 'batchpilot' ),
-	undone: __( 'Undone', 'batchpilot' ),
-};
-
 const userLabel = ( row ) => {
 	if ( row.user_name ) {
 		return row.user_name;
@@ -66,15 +58,21 @@ const userLabel = ( row ) => {
 const HistoryTable = ( { api, pageSize = 20, onRowAction } ) => {
 	const [ page, setPage ] = useState( 0 );
 	const [ rows, setRows ] = useState( null );
+	const [ hasNext, setHasNext ] = useState( false );
 	const [ loading, setLoading ] = useState( false );
 
 	useEffect( () => {
 		let cancelled = false;
 		setLoading( true );
-		api.listOperations( { limit: pageSize, offset: page * pageSize } )
+		// One extra row tells us whether there is a next page.
+		api.listOperations( {
+			limit: pageSize + 1,
+			offset: page * pageSize,
+		} )
 			.then( ( r ) => {
 				if ( ! cancelled ) {
-					setRows( r );
+					setRows( r.slice( 0, pageSize ) );
+					setHasNext( r.length > pageSize );
 					setLoading( false );
 				}
 			} )
@@ -116,105 +114,120 @@ const HistoryTable = ( { api, pageSize = 20, onRowAction } ) => {
 
 	return (
 		<div className={ `bp-history${ loading ? ' is-loading' : '' }` }>
-			<table className="bp-history__table">
-				<thead>
-					<tr>
-						<th>{ __( 'When', 'batchpilot' ) }</th>
-						<th>{ __( 'Operation', 'batchpilot' ) }</th>
-						<th>{ __( 'Target', 'batchpilot' ) }</th>
-						<th className="bp-history__col-count">
-							{ __( 'Items', 'batchpilot' ) }
-						</th>
-						<th>{ __( 'Status', 'batchpilot' ) }</th>
-						<th>{ __( 'User', 'batchpilot' ) }</th>
-						<th className="bp-history__col-actions">
-							{ __( 'Actions', 'batchpilot' ) }
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{ rows.map( ( r ) => (
-						<tr key={ r.id }>
-							<td>
-								<time
-									dateTime={ r.created_at }
-									title={ r.created_at }
-									className="bp-history__time"
-								>
-									{ relativeTime( r.created_at ) }
-								</time>
-							</td>
-							<td>
-								<span
-									className={ `bp-chip bp-chip--op bp-chip--op-${ r.type }` }
-								>
-									{ r.type }
-								</span>
-							</td>
-							<td>
-								<span className="bp-history__target">
-									{ r.target }
-								</span>
-							</td>
-							<td className="bp-history__col-count">
-								<span className="bp-history__count">
-									{ r.affected_count }
-								</span>
-							</td>
-							<td>
-								<span
-									className={ `bp-status bp-status--${ r.status }` }
+			<div className="bp-history__scroll">
+				<table className="bp-history__table">
+					<thead>
+						<tr>
+							<th>{ __( 'When', 'batchpilot' ) }</th>
+							<th>{ __( 'Operation', 'batchpilot' ) }</th>
+							<th>{ __( 'Target', 'batchpilot' ) }</th>
+							<th className="bp-history__col-count">
+								{ __( 'Items', 'batchpilot' ) }
+							</th>
+							<th>{ __( 'Status', 'batchpilot' ) }</th>
+							<th>{ __( 'User', 'batchpilot' ) }</th>
+							<th className="bp-history__col-actions">
+								{ __( 'Actions', 'batchpilot' ) }
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{ rows.map( ( r ) => (
+							<tr key={ r.id }>
+								<td data-label={ __( 'When', 'batchpilot' ) }>
+									<time
+										dateTime={ r.created_at }
+										title={
+											r.created_at_label || r.created_at
+										}
+										className="bp-history__time"
+									>
+										{ relativeTime( r.created_at ) }
+									</time>
+								</td>
+								<td
+									data-label={ __(
+										'Operation',
+										'batchpilot'
+									) }
 								>
 									<span
-										className="bp-status__dot"
-										aria-hidden="true"
-									/>
-									{ statusLabel[ r.status ] || r.status }
-								</span>
-							</td>
-							<td>
-								<span className="bp-history__user">
-									{ userLabel( r ) }
-								</span>
-							</td>
-							<td className="bp-history__col-actions">
-								<div className="bp-history__row-actions">
-									<Button
-										variant="tertiary"
-										onClick={ () =>
-											onRowAction &&
-											onRowAction( 'view', r )
-										}
+										className={ `bp-chip bp-chip--op bp-chip--op-${ r.type }` }
 									>
-										{ __( 'Details', 'batchpilot' ) }
-									</Button>
-									{ r.status === 'completed' &&
-										r.undoable !== false && (
-											<Button
-												variant="tertiary"
-												onClick={ () =>
-													onRowAction &&
-													onRowAction( 'undo', r )
-												}
-											>
-												{ __( 'Undo', 'batchpilot' ) }
-											</Button>
-										) }
-									<Button
-										variant="tertiary"
-										onClick={ () =>
-											onRowAction &&
-											onRowAction( 'rerun', r )
-										}
+										{ typeLabel( r.type ) }
+									</span>
+								</td>
+								<td data-label={ __( 'Target', 'batchpilot' ) }>
+									<span className="bp-history__target">
+										{ r.target_label || r.target }
+									</span>
+								</td>
+								<td
+									className="bp-history__col-count"
+									data-label={ __( 'Items', 'batchpilot' ) }
+								>
+									<span className="bp-history__count">
+										{ formatCount( r.affected_count ) }
+									</span>
+								</td>
+								<td data-label={ __( 'Status', 'batchpilot' ) }>
+									<span
+										className={ `bp-status bp-status--${ r.status }` }
 									>
-										{ __( 'Re-run', 'batchpilot' ) }
-									</Button>
-								</div>
-							</td>
-						</tr>
-					) ) }
-				</tbody>
-			</table>
+										<span
+											className="bp-status__dot"
+											aria-hidden="true"
+										/>
+										{ statusLabel( r.status ) }
+									</span>
+								</td>
+								<td data-label={ __( 'User', 'batchpilot' ) }>
+									<span className="bp-history__user">
+										{ userLabel( r ) }
+									</span>
+								</td>
+								<td className="bp-history__col-actions">
+									<div className="bp-history__row-actions">
+										<Button
+											variant="tertiary"
+											onClick={ () =>
+												onRowAction &&
+												onRowAction( 'view', r )
+											}
+										>
+											{ __( 'Details', 'batchpilot' ) }
+										</Button>
+										{ r.status === 'completed' &&
+											r.undoable !== false && (
+												<Button
+													variant="tertiary"
+													onClick={ () =>
+														onRowAction &&
+														onRowAction( 'undo', r )
+													}
+												>
+													{ __(
+														'Undo',
+														'batchpilot'
+													) }
+												</Button>
+											) }
+										<Button
+											variant="tertiary"
+											onClick={ () =>
+												onRowAction &&
+												onRowAction( 'rerun', r )
+											}
+										>
+											{ __( 'Re-run', 'batchpilot' ) }
+										</Button>
+									</div>
+								</td>
+							</tr>
+						) ) }
+					</tbody>
+				</table>
+			</div>
 			<nav
 				className="bp-history__pagination"
 				aria-label={ __( 'History pagination', 'batchpilot' ) }
@@ -235,7 +248,7 @@ const HistoryTable = ( { api, pageSize = 20, onRowAction } ) => {
 				</span>
 				<Button
 					variant="secondary"
-					disabled={ rows.length < pageSize }
+					disabled={ ! hasNext }
 					onClick={ () => setPage( ( p ) => p + 1 ) }
 				>
 					{ __( 'Next →', 'batchpilot' ) }

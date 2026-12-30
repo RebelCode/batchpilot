@@ -47,6 +47,35 @@ final class PreviewRouteTest extends TestCase {
 		$this->assertNotSame( '', $data['preview_token'] );
 	}
 
+	public function test_preview_rows_carry_readable_title_status_and_date(): void {
+		$post_id = self::factory()->post->create( [ 'post_status' => 'draft' ] );
+		global $wpdb;
+		$wpdb->update(
+			$wpdb->posts,
+			[
+				'post_title' => 'Q&amp;A',
+				'post_date'  => '2025-12-31 23:30:00',
+			],
+			[ 'ID' => $post_id ]
+		);
+		clean_post_cache( $post_id );
+
+		$req = new WP_REST_Request( 'POST', '/batchpilot/v1/preview' );
+		$req->set_body_params(
+			[
+				'target'    => 'post',
+				'operation' => 'delete',
+				'filters'   => [ 'ids' => [ $post_id ] ],
+				'params'    => [ 'permanent' => false ],
+			]
+		);
+		$row = $this->server->dispatch( $req )->get_data()['display_rows'][0];
+
+		$this->assertSame( 'Q&A', $row['title'] );
+		$this->assertSame( 'Draft', $row['status_label'] );
+		$this->assertSame( mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), '2025-12-31 23:30:00' ), $row['date_label'] );
+	}
+
 	public function test_preview_unknown_operation_returns_400(): void {
 		$req = new WP_REST_Request( 'POST', '/batchpilot/v1/preview' );
 		$req->set_body_params(

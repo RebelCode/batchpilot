@@ -134,6 +134,19 @@ final class OperationRepository {
 		return array_map( [ Operation::class, 'from_row' ], is_array( $rows ) ? $rows : [] );
 	}
 
+	/** @return array{operations: int, items: int} */
+	public function totals_since( string $since ): array {
+		$row = $this->db->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$this->db->prepare( "SELECT COUNT(*) AS operations, COALESCE( SUM( affected_count ), 0 ) AS items FROM {$this->table()} WHERE created_at >= %s", $since ),
+			ARRAY_A
+		);
+
+		return [
+			'operations' => (int) ( $row['operations'] ?? 0 ),
+			'items'      => (int) ( $row['items'] ?? 0 ),
+		];
+	}
+
 	/** @return Operation[] */
 	public function list( int $limit, int $offset ): array {
 		$rows = $this->db->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery

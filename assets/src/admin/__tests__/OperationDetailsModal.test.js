@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import OperationDetailsModal from '../components/OperationDetailsModal';
 
 describe( 'OperationDetailsModal', () => {
-	it( 'renders JSON of filters and params and the list of affected IDs', () => {
+	it( 'renders filters and params as labels and lists affected IDs', () => {
 		render(
 			<OperationDetailsModal
 				operation={ {
@@ -14,7 +14,20 @@ describe( 'OperationDetailsModal', () => {
 				onClose={ () => {} }
 			/>
 		);
-		expect( screen.getByText( /"status": "draft"/ ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Status' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Draft' ) ).toBeInTheDocument();
 		expect( screen.getByText( /10, 11, 12/ ) ).toBeInTheDocument();
+	} );
+
+	it( 'summarises a long list of IDs', () => {
+		render(
+			<OperationDetailsModal
+				operation={ {
+					affected_ids: Array.from( { length: 1284 }, ( _, i ) => i ),
+				} }
+				onClose={ () => {} }
+			/>
+		);
+		expect( screen.getByText( /19 and 1,264 more$/ ) ).toBeInTheDocument();
 	} );
 } );

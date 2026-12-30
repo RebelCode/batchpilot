@@ -6,6 +6,7 @@ import HistoryTable from '../components/HistoryTable';
 import OperationDetailsModal from '../components/OperationDetailsModal';
 import { defaultApi, normalizeError } from '../api';
 import { getBootstrap } from '../bootstrap';
+import { formatCount } from '../format';
 
 const History = ( { api = defaultApi, bootstrap = getBootstrap() } ) => {
 	const [ viewing, setViewing ] = useState( null );
@@ -32,16 +33,16 @@ const History = ( { api = defaultApi, bootstrap = getBootstrap() } ) => {
 						? sprintf(
 								/* translators: 1: number of items restored, 2: number of items skipped. */
 								__(
-									'Restored %1$d. Skipped %2$d that were edited after they were created.',
+									'Restored %1$s. Skipped %2$s that were edited after they were created.',
 									'batchpilot'
 								),
-								r.restored,
-								r.skipped
+								formatCount( r.restored ),
+								formatCount( r.skipped )
 						  )
 						: sprintf(
 								/* translators: %s: restored count or identifier */
 								__( 'Restored: %s', 'batchpilot' ),
-								r.restored
+								formatCount( r.restored )
 						  ),
 				} );
 				setReloadKey( ( k ) => k + 1 );

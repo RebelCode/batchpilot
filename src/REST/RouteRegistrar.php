@@ -151,6 +151,15 @@ final class RouteRegistrar {
 		);
 		register_rest_route(
 			self::REST_NAMESPACE,
+			'/operations/stats',
+			[
+				'methods'             => 'GET',
+				'callback'            => [ $operations_ctrl, 'handle_stats' ],
+				'permission_callback' => [ $operations_ctrl, 'check_permission' ],
+			]
+		);
+		register_rest_route(
+			self::REST_NAMESPACE,
 			'/operations/(?P<id>\d+)',
 			[
 				'methods'             => 'GET',

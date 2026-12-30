@@ -29,6 +29,43 @@ describe( 'ExecuteButton', () => {
 		).toBeInTheDocument();
 	} );
 
+	it( 'uses the singular and formats large counts', () => {
+		const { rerender } = render(
+			<ExecuteButton
+				preview={ { count: 1, preview_token: 't' } }
+				operation="delete"
+				onExecute={ () => {} }
+				hasFilters
+			/>
+		);
+		expect( screen.getByRole( 'button' ) ).toHaveTextContent(
+			/^Delete 1 item$/
+		);
+		rerender(
+			<ExecuteButton
+				preview={ { count: 1284, preview_token: 't' } }
+				operation="delete"
+				onExecute={ () => {} }
+				hasFilters
+			/>
+		);
+		expect( screen.getByRole( 'button' ) ).toHaveTextContent(
+			'Delete 1,284 items'
+		);
+	} );
+
+	it( 'is disabled when nothing matches', () => {
+		render(
+			<ExecuteButton
+				preview={ { count: 0, preview_token: 't' } }
+				operation="delete"
+				onExecute={ () => {} }
+				hasFilters
+			/>
+		);
+		expect( screen.getByRole( 'button' ) ).toBeDisabled();
+	} );
+
 	it( 'calls onExecute on click', async () => {
 		const onExecute = jest.fn();
 		render(

@@ -185,7 +185,7 @@ final class PostTarget implements TargetInterface, ValidatesFilters {
 
 		return [
 			'id'            => (int) $post->ID,
-			'title'         => (string) $post->post_title,
+			'title'         => html_entity_decode( (string) $post->post_title, ENT_QUOTES, 'UTF-8' ),
 			'status'        => (string) $post->post_status,
 			'date'          => (string) $post->post_date,
 			'edit_url'      => (string) get_edit_post_link( $post->ID, 'raw' ),

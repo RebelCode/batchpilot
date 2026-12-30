@@ -1,5 +1,6 @@
 import { Notice } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { formatCount } from '../format';
 
 const ExecutionResult = ( { execution, historyUrl } ) => {
 	if ( ! execution ) {
@@ -32,12 +33,12 @@ const ExecutionResult = ( { execution, historyUrl } ) => {
 				{ sprintf(
 					/* translators: 1: processed count, 2: succeeded count, 3: failed count */
 					__(
-						'%1$d processed · %2$d succeeded · %3$d failed',
+						'%1$s processed · %2$s succeeded · %3$s failed',
 						'batchpilot'
 					),
-					processed,
-					succeeded,
-					failed
+					formatCount( processed ),
+					formatCount( succeeded ),
+					formatCount( failed )
 				) }{ ' ' }
 				<a
 					href={ `${ historyUrl }&operation=${ execution.operation_id }` }

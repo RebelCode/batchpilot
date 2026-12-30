@@ -1,32 +1,43 @@
 import { useState } from '@wordpress/element';
 import { Button, Notice } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { formatCount } from '../format';
 
 const labelFor = ( operation, count ) => {
 	switch ( operation ) {
 		case 'delete':
 			return sprintf(
-				/* translators: %d: number of items */
-				__( 'Delete %d items', 'batchpilot' ),
-				count
+				/* translators: %s: number of items */
+				_n( 'Delete %s item', 'Delete %s items', count, 'batchpilot' ),
+				formatCount( count )
 			);
 		case 'duplicate':
 			return sprintf(
-				/* translators: %d: number of items */
-				__( 'Duplicate %d items', 'batchpilot' ),
-				count
+				/* translators: %s: number of items */
+				_n(
+					'Duplicate %s item',
+					'Duplicate %s items',
+					count,
+					'batchpilot'
+				),
+				formatCount( count )
 			);
 		case 'edit':
 			return sprintf(
-				/* translators: %d: number of items */
-				__( 'Bulk-edit %d items', 'batchpilot' ),
-				count
+				/* translators: %s: number of items */
+				_n(
+					'Bulk-edit %s item',
+					'Bulk-edit %s items',
+					count,
+					'batchpilot'
+				),
+				formatCount( count )
 			);
 		default:
 			return sprintf(
-				/* translators: %d: number of items */
-				__( 'Run on %d items', 'batchpilot' ),
-				count
+				/* translators: %s: number of items */
+				_n( 'Run on %s item', 'Run on %s items', count, 'batchpilot' ),
+				formatCount( count )
 			);
 	}
 };
@@ -45,7 +56,11 @@ const ExecuteButton = ( {
 } ) => {
 	const [ confirmed, setConfirmed ] = useState( false );
 	const disabled =
-		! preview || ! preview.preview_token || executing || queued;
+		! preview ||
+		! preview.preview_token ||
+		! preview.count ||
+		executing ||
+		queued;
 	const isDestructive = destructive;
 	const count = preview ? preview.count : 0;
 	const unfiltered = ! hasFilters && count > 0;
@@ -60,12 +75,14 @@ const ExecuteButton = ( {
 			// eslint-disable-next-line no-alert
 			! window.confirm(
 				sprintf(
-					/* translators: %d: number of items */
-					__(
-						'Run this destructive action on %d items?',
+					/* translators: %s: number of items */
+					_n(
+						'Run this destructive action on %s item?',
+						'Run this destructive action on %s items?',
+						count,
 						'batchpilot'
 					),
-					count
+					formatCount( count )
 				)
 			)
 		) {
@@ -100,20 +117,24 @@ const ExecuteButton = ( {
 				>
 					{ verb === 'delete'
 						? sprintf(
-								/* translators: %d: number of items */
-								__(
-									'You are about to delete %d items. Double-check the preview above.',
+								/* translators: %s: number of items */
+								_n(
+									'You are about to delete %s item. Double-check the preview above.',
+									'You are about to delete %s items. Double-check the preview above.',
+									count,
 									'batchpilot'
 								),
-								count
+								formatCount( count )
 						  )
 						: sprintf(
-								/* translators: %d: number of items */
-								__(
-									'You are about to change %d items. Double-check the preview above.',
+								/* translators: %s: number of items */
+								_n(
+									'You are about to change %s item. Double-check the preview above.',
+									'You are about to change %s items. Double-check the preview above.',
+									count,
 									'batchpilot'
 								),
-								count
+								formatCount( count )
 						  ) }
 				</Notice>
 			) }
