@@ -106,6 +106,21 @@ final class Plugin {
 
 		$target_registry->register( new \BatchPilot\Targets\RevisionTarget() );
 
+		// Custom post types don't exist until init.
+		$register_public_types = static function () use ( $target_registry ): void {
+			$public = array_values( array_diff( \get_post_types( [ 'public' => true ] ), [ 'attachment' ] ) );
+			foreach ( (array) \apply_filters( 'batchpilot_post_types', $public ) as $post_type ) {
+				if ( ! $target_registry->has( (string) $post_type ) ) {
+					$target_registry->register( new \BatchPilot\Targets\PostTarget( (string) $post_type ) );
+				}
+			}
+		};
+		if ( \did_action( 'init' ) ) {
+			$register_public_types();
+		} else {
+			\add_action( 'init', $register_public_types, 99 );
+		}
+
 		$operation_registry->register( new \BatchPilot\Operations\DeleteOperation( $token_generator, $token_store, $operations_repo ) );
 		$operation_registry->register( new \BatchPilot\Operations\DuplicateOperation( $token_generator, $token_store, $operations_repo, $copier ) );
 		$operation_registry->register( new \BatchPilot\Operations\RewriteOperation( $token_generator, $token_store, $operations_repo, $copier, $access ) );

@@ -19,6 +19,16 @@ final class PostListIntegration {
 	}
 
 	public function register(): void {
+		if ( did_action( 'init' ) ) {
+			$this->register_bulk_actions();
+		} else {
+			add_action( 'init', [ $this, 'register_bulk_actions' ], 100 );
+		}
+		add_filter( 'post_row_actions', [ $this, 'filter_row_actions' ], 10, 2 );
+		add_filter( 'page_row_actions', [ $this, 'filter_row_actions' ], 10, 2 );
+	}
+
+	public function register_bulk_actions(): void {
 		foreach ( get_post_types( [ 'public' => true ] ) as $post_type ) {
 			if ( null !== $this->targets && ! $this->targets->has( (string) $post_type ) ) {
 				continue;
@@ -26,8 +36,6 @@ final class PostListIntegration {
 			add_filter( "bulk_actions-edit-{$post_type}", [ $this, 'filter_bulk_actions' ] );
 			add_filter( "handle_bulk_actions-edit-{$post_type}", [ $this, 'handle_bulk_action' ], 10, 3 );
 		}
-		add_filter( 'post_row_actions', [ $this, 'filter_row_actions' ], 10, 2 );
-		add_filter( 'page_row_actions', [ $this, 'filter_row_actions' ], 10, 2 );
 	}
 
 	/**
