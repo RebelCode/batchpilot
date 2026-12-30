@@ -304,12 +304,15 @@ const UserField = ( { value, onChange, label, description } ) => {
 
 const TaxonomyTermsField = ( {
 	catalog,
+	target,
 	value,
 	onChange,
 	label,
 	description,
 } ) => {
-	const taxonomies = catalog?.vocab?.taxonomies || [];
+	const taxonomies = ( catalog?.vocab?.taxonomies || [] ).filter(
+		( t ) => ! target || t.object_types?.includes( target )
+	);
 	const current = value || { taxonomy: '', term_ids: [] };
 
 	const [ termOptions, setTermOptions ] = useState( [] );
@@ -484,6 +487,7 @@ const OperationParamsForm = ( { schema, value, onChange } ) => {
 						prop={ prop }
 						value={ value[ key ] }
 						catalog={ catalog }
+						target={ ctx?.state?.target }
 						label={ label }
 						description={ prop.description }
 						onChange={ ( v ) => update( key, v ) }
