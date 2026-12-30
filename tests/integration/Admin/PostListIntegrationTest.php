@@ -21,6 +21,14 @@ final class PostListIntegrationTest extends TestCase {
 		$this->assertStringContainsString( 'filters%5Bids%5D%5B%5D=' . $post_id, $actions['batchpilot_duplicate'] );
 	}
 
+	public function test_each_row_offers_one_duplicate_link(): void {
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$actions = apply_filters( 'post_row_actions', [], get_post( self::factory()->post->create() ) );
+
+		$this->assertArrayHasKey( 'batchpilot_copy', $actions );
+		$this->assertArrayNotHasKey( 'batchpilot_duplicate', $actions );
+	}
+
 	public function test_injects_bulk_actions(): void {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
 		$integ = new PostListIntegration( 'http://example.test/' );

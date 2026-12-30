@@ -70,6 +70,7 @@ final class CopyActions {
 			return $actions;
 		}
 
+		unset( $actions['batchpilot_duplicate'] );
 		$actions['batchpilot_copy'] = sprintf(
 			'<a href="%s">%s</a>',
 			esc_url( $this->duplicate_url( (int) $post->ID ) ),
