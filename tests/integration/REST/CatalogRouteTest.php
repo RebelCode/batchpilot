@@ -60,5 +60,7 @@ final class CatalogRouteTest extends TestCase {
 		$slugs    = array_map( static fn ( $p ) => $p['slug'], $data['presets'] );
 		$this->assertContains( 'trash-old-drafts', $slugs );
 		$this->assertContains( 'trash-auto-drafts', $slugs );
+		$this->assertSame( 'Post', $data['presets'][0]['target_label'] );
+		$this->assertSame( 'Delete', $data['presets'][0]['operation_label'] );
 	}
 }

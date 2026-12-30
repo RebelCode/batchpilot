@@ -38,14 +38,13 @@ const OperationPicker = ( { operations, supported, selected, onSelect } ) => {
 						<span className="bp-choice__description">
 							{ DESCRIPTIONS[ op.slug ] || '' }
 						</span>
-						<span className="bp-choice__meta">
-							<span className="bp-chip">{ op.slug }</span>
-							{ op.supports_undo && (
+						{ op.supports_undo && (
+							<span className="bp-choice__meta">
 								<span className="bp-chip bp-chip--accent">
 									{ __( 'undoable', 'batchpilot' ) }
 								</span>
-							) }
-						</span>
+							</span>
+						) }
 					</button>
 				);
 			} ) }

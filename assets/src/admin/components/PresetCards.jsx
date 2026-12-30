@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { typeLabel } from '../format';
 
 const PresetCards = ( { presets, operationsUrl } ) => {
 	if ( ! presets || presets.length === 0 ) {
@@ -21,8 +22,13 @@ const PresetCards = ( { presets, operationsUrl } ) => {
 							{ p.description }
 						</p>
 						<div className="bp-preset-card__meta">
-							<span className="bp-chip">{ p.target }</span>
-							<span className="bp-chip">{ p.operation }</span>
+							<span className="bp-chip bp-chip--label">
+								{ p.target_label || p.target }
+							</span>
+							<span className="bp-chip bp-chip--label">
+								{ p.operation_label ||
+									typeLabel( p.operation ) }
+							</span>
 						</div>
 					</a>
 				);

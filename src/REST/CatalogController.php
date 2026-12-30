@@ -87,7 +87,7 @@ final class CatalogController extends RestController {
 		 *
 		 * @param array<int, array<string, mixed>> $presets Preset entries.
 		 */
-		$presets = apply_filters( 'batchpilot_presets', [] );
+		$presets = array_map( [ $this, 'label_preset' ], (array) apply_filters( 'batchpilot_presets', [] ) );
 
 		return new WP_REST_Response(
 			[
@@ -100,6 +100,22 @@ final class CatalogController extends RestController {
 				],
 			]
 		);
+	}
+
+	/**
+	 * @param array<string, mixed> $preset
+	 * @return array<string, mixed>
+	 */
+	private function label_preset( array $preset ): array {
+		$target    = (string) ( $preset['target'] ?? '' );
+		$type      = get_post_type_object( $target );
+		$operation = $this->operations->get( (string) ( $preset['operation'] ?? '' ) );
+		$fallback  = null === $this->targets->get( $target ) ? $target : $this->targets->get( $target )->label();
+
+		$preset['target_label']    = null === $type ? $fallback : (string) $type->labels->singular_name;
+		$preset['operation_label'] = null === $operation ? (string) ( $preset['operation'] ?? '' ) : $operation->label();
+
+		return $preset;
 	}
 
 	/**

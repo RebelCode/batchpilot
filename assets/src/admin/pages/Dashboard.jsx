@@ -6,6 +6,7 @@ import RecentOperationsList from '../components/RecentOperationsList';
 import PresetCards from '../components/PresetCards';
 import { defaultApi } from '../api';
 import { getBootstrap } from '../bootstrap';
+import { typeLabel } from '../format';
 
 const actionLink = ( operationsUrl, op ) =>
 	`${ operationsUrl }&operation=${ op }`;
@@ -57,7 +58,9 @@ const Dashboard = ( { api = defaultApi, bootstrap = getBootstrap() } ) => {
 							<span className="bp-chip bp-chip--accent">
 								{ __( 'operation', 'batchpilot' ) }
 							</span>
-							<span className="bp-chip">delete</span>
+							<span className="bp-chip bp-chip--label">
+								{ typeLabel( 'delete' ) }
+							</span>
 						</div>
 					</a>
 					<a
@@ -77,7 +80,9 @@ const Dashboard = ( { api = defaultApi, bootstrap = getBootstrap() } ) => {
 							<span className="bp-chip bp-chip--accent">
 								{ __( 'operation', 'batchpilot' ) }
 							</span>
-							<span className="bp-chip">duplicate</span>
+							<span className="bp-chip bp-chip--label">
+								{ typeLabel( 'duplicate' ) }
+							</span>
 						</div>
 					</a>
 					<a
@@ -97,7 +102,9 @@ const Dashboard = ( { api = defaultApi, bootstrap = getBootstrap() } ) => {
 							<span className="bp-chip bp-chip--accent">
 								{ __( 'operation', 'batchpilot' ) }
 							</span>
-							<span className="bp-chip">edit</span>
+							<span className="bp-chip bp-chip--label">
+								{ typeLabel( 'edit' ) }
+							</span>
 						</div>
 					</a>
 				</div>

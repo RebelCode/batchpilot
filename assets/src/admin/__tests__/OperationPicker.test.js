@@ -23,6 +23,7 @@ describe( 'OperationPicker', () => {
 		expect(
 			screen.queryByRole( 'button', { name: 'Duplicate' } )
 		).not.toBeInTheDocument();
+		expect( screen.queryByText( 'delete' ) ).not.toBeInTheDocument();
 		await userEvent.click(
 			screen.getByRole( 'button', { name: 'Bulk edit' } )
 		);

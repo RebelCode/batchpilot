@@ -12,6 +12,8 @@ describe( 'PresetCards', () => {
 				operation: 'delete',
 				filters: { status: 'draft' },
 				params: {},
+				target_label: 'Post',
+				operation_label: 'Delete',
 			},
 		];
 		const baseUrl =
@@ -19,6 +21,9 @@ describe( 'PresetCards', () => {
 		render( <PresetCards presets={ presets } operationsUrl={ baseUrl } /> );
 		expect( screen.getByText( 'Trash old drafts' ) ).toBeInTheDocument();
 		const link = screen.getByRole( 'link', { name: /trash old drafts/i } );
+		expect( screen.getByText( 'Post' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Delete' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'post' ) ).not.toBeInTheDocument();
 		expect( link.getAttribute( 'href' ) ).toContain(
 			'preset=trash-old-drafts'
 		);
