@@ -78,7 +78,7 @@ final class OperationsController extends RestController {
 			'user_id'          => $op->user_id(),
 			'filters'          => $op->filters(),
 			'params'           => $op->params(),
-			'affected_count'   => $op->affected_count(),
+			'affected_count'   => in_array( $op->status(), [ 'pending', 'running' ], true ) && null !== $op->queued_ids() ? count( $op->queued_ids() ) : $op->affected_count(),
 			'affected_ids'     => $op->affected_ids(),
 			'status'           => $op->status(),
 			'error_message'    => $op->error_message(),
