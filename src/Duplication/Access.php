@@ -51,6 +51,10 @@ final class Access {
 	}
 
 	public function can_rewrite( WP_Post $post ): bool {
+		// The draft copy is made without a product's variations.
+		if ( 'product' === $post->post_type && class_exists( 'WooCommerce' ) ) {
+			return false;
+		}
 		if ( ! in_array( $post->post_status, [ 'publish', 'private' ], true ) ) {
 			return false;
 		}

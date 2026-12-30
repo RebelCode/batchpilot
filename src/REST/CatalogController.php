@@ -45,6 +45,11 @@ final class CatalogController extends RestController {
 				)
 			);
 
+			// Products keep republish only to merge copies that already exist, so it isn't offered.
+			if ( 'product' === $target->slug() && class_exists( 'WooCommerce' ) ) {
+				$supported = array_values( array_diff( $supported, [ 'republish' ] ) );
+			}
+
 			$targets[] = [
 				'slug'                 => $target->slug(),
 				'label'                => $target->label(),

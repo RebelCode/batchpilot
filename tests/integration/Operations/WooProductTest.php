@@ -233,4 +233,24 @@ final class WooProductTest extends TestCase {
 		$this->assertFalse( $undo->is_ok() );
 		$this->assertCount( 2, wc_get_product( $ids[0] )->get_children() );
 	}
+	public function test_rewrite_is_offered_for_a_post_and_not_for_a_product(): void {
+		update_option( \BatchPilot\Admin\Settings::OPTION, [ 'copy_post_types' => [ 'post', 'product' ] ] );
+		$product = get_post( $this->parent_id );
+		$post    = self::factory()->post->create_and_get( [ 'post_status' => 'publish' ] );
+
+		$this->assertArrayHasKey( 'batchpilot_rewrite', apply_filters( 'post_row_actions', [], $post ) );
+		$actions = apply_filters( 'post_row_actions', [], $product );
+		$this->assertArrayHasKey( 'batchpilot_copy', $actions );
+		$this->assertArrayNotHasKey( 'batchpilot_rewrite', $actions );
+
+		$catalog    = rest_get_server()->dispatch( new \WP_REST_Request( 'GET', '/batchpilot/v1/catalog' ) )->get_data();
+		$operations = array_column( $catalog['targets'], 'supported_operations', 'slug' );
+		$this->assertContains( 'rewrite', $operations['post'] );
+		$this->assertContains( 'duplicate', $operations['product'] );
+		$this->assertNotContains( 'rewrite', $operations['product'] );
+		$this->assertNotContains( 'republish', $operations['product'] );
+
+		$preview = Plugin::instance()->get( 'execution.service' )->preview( 'product', 'rewrite', [ 'ids' => [ $this->parent_id ] ], [] );
+		$this->assertFalse( $preview->is_ok() );
+	}
 }

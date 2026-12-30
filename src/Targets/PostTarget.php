@@ -202,7 +202,11 @@ final class PostTarget implements TargetInterface, ValidatesFilters {
 		 * @param string[] $supported Default supported operation slugs.
 		 * @param string   $post_type The post type this target is bound to.
 		 */
-		$supported = \apply_filters( 'batchpilot_post_target_supported_operations', self::SUPPORTED, $this->post_type );
+		// The Rewrite draft copy is made without a product's variations.
+		$defaults  = 'product' === $this->post_type && class_exists( 'WooCommerce' )
+			? array_values( array_diff( self::SUPPORTED, [ 'rewrite' ] ) )
+			: self::SUPPORTED;
+		$supported = \apply_filters( 'batchpilot_post_target_supported_operations', $defaults, $this->post_type );
 		return in_array( $operation_slug, (array) $supported, true );
 	}
 
