@@ -7,9 +7,10 @@ use BatchPilot\Tests\Integration\TestCase;
 /**
  * Runs with BATCHPILOT_TEST_WC=1 and WooCommerce installed next to the plugin.
  */
-final class WooProductDeleteTest extends TestCase {
+final class WooProductTest extends TestCase {
 
 	private int $parent_id;
+	private int $operation_id;
 	/** @var int[] */
 	private array $variation_ids = [];
 
@@ -153,5 +154,83 @@ final class WooProductDeleteTest extends TestCase {
 		$this->assertTrue( $execution->undo( $run['operation_id'] )->is_ok() );
 		$this->assertEquals( $before, $this->snapshot() );
 		$this->assertNotContains( $term, wc_get_product( $this->parent_id )->get_category_ids() );
+	}
+	/**
+	 * @return int[] IDs of the copies.
+	 */
+	private function duplicate( array $params = [] ): array {
+		$execution = Plugin::instance()->get( 'execution.service' );
+		$filters   = [ 'ids' => [ $this->parent_id ] ];
+		$preview   = $execution->preview( 'product', 'duplicate', $filters, $params );
+		$run       = $execution->execute( 'product', 'duplicate', $filters, $params, $preview->preview_token(), Plugin::instance()->get( 'async.action_scheduler' ) );
+		$this->assertSame( 1, $run['batch']['succeeded'] );
+		$this->operation_id = $run['operation_id'];
+		return $execution->find_operation( $this->operation_id )->affected_ids();
+	}
+
+	public function test_duplicate_copies_variations_stock_and_lookup_rows(): void {
+		global $wpdb;
+		$before = $this->snapshot();
+
+		$ids = $this->duplicate(
+			[
+				'title_suffix'     => ' again',
+				'include_children' => true,
+			]
+		);
+
+		$this->assertCount( 1, $ids );
+		$copy = wc_get_product( $ids[0] );
+		$this->assertSame( 'Shirt again', $copy->get_name() );
+		$this->assertSame( 'draft', $copy->get_status() );
+		$this->assertSame( get_current_user_id(), (int) get_post_field( 'post_author', $ids[0] ) );
+
+		$children = $copy->get_children();
+		$this->assertCount( 2, $children );
+		foreach ( $children as $child_id ) {
+			$child = wc_get_product( $child_id );
+			$this->assertStringStartsWith( 'SHIRT-', $child->get_sku() );
+			$this->assertNotContains( $child->get_sku(), [ 'SHIRT-S', 'SHIRT-L' ] );
+			$this->assertSame( 5, $child->get_stock_quantity() );
+		}
+		$in = implode( ',', array_map( 'intval', array_merge( $ids, $children ) ) );
+		$this->assertSame( 3, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wc_product_meta_lookup WHERE product_id IN ($in)" ) ); // phpcs:ignore -- Integers only.
+		$this->assertEquals( $before, $this->snapshot() );
+	}
+
+	public function test_duplicate_leaves_excluded_meta_behind(): void {
+		update_post_meta( $this->parent_id, '_dp_original', 'x' );
+
+		$ids = $this->duplicate();
+
+		$this->assertSame( '', get_post_meta( $ids[0], '_dp_original', true ) );
+	}
+
+	public function test_undo_duplicate_removes_the_copy_and_its_variations(): void {
+		$ids      = $this->duplicate();
+		$children = wc_get_product( $ids[0] )->get_children();
+		$this->assertCount( 2, $children );
+
+		// What shutdown does a moment after the request.
+		sleep( 2 );
+		\WC_Post_Data::do_deferred_product_sync();
+
+		$undo = Plugin::instance()->get( 'execution.service' )->undo( $this->operation_id );
+
+		$this->assertTrue( $undo->is_ok() );
+		$this->assertNull( get_post( $ids[0] ) );
+		foreach ( $children as $child_id ) {
+			$this->assertNull( get_post( $child_id ) );
+		}
+	}
+
+	public function test_undo_duplicate_without_a_user_leaves_the_copy_whole(): void {
+		$ids = $this->duplicate();
+		wp_set_current_user( 0 );
+
+		$undo = Plugin::instance()->get( 'execution.service' )->undo( $this->operation_id );
+
+		$this->assertFalse( $undo->is_ok() );
+		$this->assertCount( 2, wc_get_product( $ids[0] )->get_children() );
 	}
 }

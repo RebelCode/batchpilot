@@ -218,14 +218,15 @@ final class DuplicateOperation implements OperationInterface, TracksAffectedIds 
 				continue;
 			}
 
-			$new_id = $this->copier->create_copy(
-				$source,
-				[
-					'post_title'  => $source->post_title . $title_suffix,
-					'post_status' => $target_status,
-					'post_author' => $reassign_author > 0 ? $reassign_author : (int) $source->post_author,
-				]
-			);
+			$overrides  = [
+				'post_title'  => $source->post_title . $title_suffix,
+				'post_status' => $target_status,
+				'post_author' => $reassign_author > 0 ? $reassign_author : (int) $source->post_author,
+			];
+			$is_product = 'product' === $source->post_type && class_exists( 'WooCommerce' );
+			$new_id     = $is_product
+				? $this->copy_product( $source, $overrides )
+				: $this->copier->create_copy( $source, $overrides );
 			if ( is_wp_error( $new_id ) ) {
 				++$failed;
 				$item_errors[ $id ] = $new_id->get_error_message();
@@ -240,13 +241,75 @@ final class DuplicateOperation implements OperationInterface, TracksAffectedIds 
 			 * @param bool     $include Whether the include_children param was set.
 			 * @param \WP_Post $source The post being duplicated.
 			 */
-			if ( apply_filters( 'batchpilot_duplicate_include_children', ! empty( $params['include_children'] ), $source ) ) {
+			// A product's children are its variations, which WooCommerce has already copied.
+			if ( apply_filters( 'batchpilot_duplicate_include_children', ! empty( $params['include_children'] ), $source ) && ! $is_product ) {
 				$this->copy_children( $source, (int) $new_id, $target_status, $reassign_author, $title_suffix, [ $id ] );
 			}
 			++$succeeded;
 		}
 
 		return BatchResult::of( count( $ids ), $succeeded, $failed, $item_errors );
+	}
+
+	/**
+	 * Copies a product with WooCommerce's own duplicator, which also handles variations,
+	 * SKUs, stock and lookup rows.
+	 *
+	 * @param array{post_title: string, post_status: string, post_author: int} $overrides
+	 * @return int|\WP_Error
+	 */
+	private function copy_product( \WP_Post $source, array $overrides ) {
+		$product = wc_get_product( $source->ID );
+		if ( ! $product ) {
+			return new \WP_Error( 'bp.copy.no_product', __( 'WooCommerce could not load this product.', 'batchpilot' ) );
+		}
+		if ( ! class_exists( 'WC_Admin_Duplicate_Product' ) ) {
+			include_once WC_ABSPATH . 'includes/admin/class-wc-admin-duplicate-product.php';
+		}
+
+		$prepare = static function ( $duplicate, $original ) use ( $source, $overrides ): void {
+			if ( (int) $original->get_id() === (int) $source->ID ) {
+				$duplicate->set_name( $overrides['post_title'] );
+				$duplicate->set_status( $overrides['post_status'] );
+			}
+		};
+		$exclude = function ( $keys, $existing = [] ) use ( $source ): array {
+			$patterns = $this->copier->excluded_meta_patterns( $source );
+			$skip     = array_filter( (array) $existing, fn ( $key ) => $this->copier->is_excluded( (string) $key, $patterns ) );
+			return array_merge( (array) $keys, array_values( $skip ) );
+		};
+
+		add_action( 'woocommerce_product_duplicate_before_save', $prepare, 10, 2 );
+		add_filter( 'woocommerce_duplicate_product_exclude_meta', $exclude, 10, 2 );
+		try {
+			$duplicate = ( new \WC_Admin_Duplicate_Product() )->product_duplicate( $product );
+			$new_id    = (int) $duplicate->get_id();
+			do_action( 'woocommerce_product_duplicate', $duplicate, $product ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		} catch ( \Exception $e ) {
+			return new \WP_Error( 'bp.copy.insert_failed', $e->getMessage() );
+		} finally {
+			remove_action( 'woocommerce_product_duplicate_before_save', $prepare, 10 );
+			remove_filter( 'woocommerce_duplicate_product_exclude_meta', $exclude, 10 );
+		}
+
+		// WooCommerce leaves the parent sync for shutdown, where it would look like a later
+		// edit and stop Undo from removing the copy. Run it now.
+		if ( $duplicate->is_type( 'variable' ) ) {
+			\WC_Product_Variable::sync( $new_id );
+			global $wc_deferred_product_sync;
+			$wc_deferred_product_sync = array_diff( (array) $wc_deferred_product_sync, [ $new_id ] ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+		}
+
+		wp_update_post(
+			[
+				'ID'          => $new_id,
+				'post_author' => $overrides['post_author'],
+			]
+		);
+
+		do_action( 'batchpilot_post_copied', $new_id, $source );
+
+		return $new_id;
 	}
 
 	/**
@@ -303,6 +366,17 @@ final class DuplicateOperation implements OperationInterface, TracksAffectedIds 
 				new BatchPilotError(
 					'bp.undo.not_found',
 					'Operation not found.',
+					[ 'operation_id' => $operation_id ]
+				)
+			);
+		}
+
+		// WooCommerce only removes variations and lookup rows for a user who can delete posts.
+		if ( 'product' === $op->target() && class_exists( 'WooCommerce' ) && ! current_user_can( 'delete_posts' ) ) {
+			return UndoResult::error(
+				new BatchPilotError(
+					'bp.undo.needs_user',
+					__( 'Run this as a user who can delete posts (WP-CLI: --user), so WooCommerce removes the variations too.', 'batchpilot' ),
 					[ 'operation_id' => $operation_id ]
 				)
 			);

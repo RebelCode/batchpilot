@@ -30,3 +30,7 @@ parameters:
       path: src/Execution/ExecutionService.php
     - message: '#Property BatchPilot\\CLI\\CommandRegistrar::\$targets is never read, only written\.#'
       path: src/CLI/CommandRegistrar.php
+    # WooCommerce is optional and loaded at runtime; guarded by class_exists().
+    - message: '#(Function wc_get_product not found|Constant WC_ABSPATH not found|unknown class WC_|Instantiated class WC_\w+ not found)#'
+      path: src/Operations/DuplicateOperation.php
+      reportUnmatched: false
